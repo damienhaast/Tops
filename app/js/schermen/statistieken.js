@@ -8,15 +8,16 @@ import { toonNaam } from '../account/account.js';
 import { verlaatPotje } from './potje.js';
 import { toonStart } from './start.js';
 import { toonTerugkijken } from './terugkijken.js';
-import { eindstand, modeLabel, procent } from './uitslag.js';
+import { procent, scorend, spelersVan } from './cijfers.js';
+import { eindstand, modeLabel } from './uitslag.js';
 
 /** De cijfers van een speler uit al zijn potjes X01, het nieuwste potje eerst. */
 const x01Cijfers = id =>
   db.games
     .filter(g => g.mode === 'x01')
-    .flatMap(g => g.players.filter(p => p.id === id))
+    .flatMap(g => spelersVan(g).filter(p => p.id === id))
     .map(p => p.stats);
-const totaal = (cijfers, naam) => cijfers.reduce((som, c) => som + c[naam], 0);
+const totaal = (cijfers, naam) => cijfers.reduce((som, c) => som + (c[naam] || 0), 0);
 const gemiddeldeVan = cijfers => komma(avg3({ darts: totaal(cijfers, 'darts'), points: totaal(cijfers, 'points') }));
 
 /** Gemiddelde per beurt in X01, of null als de speler dat nog niet speelde. */
@@ -75,6 +76,7 @@ function overzicht(speler, potjes) {
     </div>
     <dl>
       ${rij('Gewonnen', `${gewonnen.length} van ${samen.length}`)}
+      ${rij('Scorend gemiddelde', scorend({ scoorPijlen: som('scoorPijlen'), scoorPunten: som('scoorPunten') }))}
       ${rij('Eerste negen', som('f9d') ? komma((som('f9p') / som('f9d')) * 3) : '–')}
       ${rij('Dubbels', procent(som('dblHit'), som('dblAtt')))}
       ${rij('Hoogste uitgooi', uitgooi || '–')}

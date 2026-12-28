@@ -3,7 +3,7 @@ import { set } from '../opslag.js';
 import { label } from '../spel/bord.js';
 import { CRICKET, avg3 } from '../spel/regels.js';
 import { $, esc, komma, seg } from '../onderdelen/scherm.js';
-import { VEER, beweeg, tel, vanaf } from '../onderdelen/beweging.js';
+import { beweeg, tel, vanaf } from '../onderdelen/beweging.js';
 import { GELUID } from '../onderdelen/geluid.js';
 import { icon } from '../onderdelen/logo-iconen.js';
 
@@ -79,11 +79,6 @@ function vorigeBeurt(S, p) {
   return String(vorige.points).replace('-', '−');
 }
 
-function dezeBeurt({ mode, turn: T }) {
-  if (mode === 'cricket') return `${T.marks || 0}×`;
-  return mode === 'clock' ? `+${T.points}` : T.points;
-}
-
 /** Gewonnen sets en legs van een speler. Leeg als het potje maar één leg heeft. */
 function gewonnen(S, p) {
   const { legs = 1, sets = 1 } = S.cfg.opts;
@@ -94,22 +89,13 @@ function gewonnen(S, p) {
 }
 
 const klas = naam => (naam ? ` class="${naam}"` : '');
-const cijferRij = ([naam, waarde], soort = '') => `<div${klas(soort)}><dt>${naam}</dt> <dd>${waarde}</dd></div>`;
+const cijferRij = ([naam, waarde]) => `<div><dt>${naam}</dt> <dd>${waarde}</dd></div>`;
 const cijfer = ([naam, waarde], soort = '') => `<span${klas(soort)}>${naam} <b>${waarde}</b></span>`;
 
-/** Links en rechts van het beurttotaal: sets en legs, en daarnaast gemiddelde en vorige beurt. */
+/** Boven de pijlvakken: sets en legs als die meetellen, gemiddelde en vorige beurt. Elk cijfer krijgt evenveel plek. */
 function cijfersHtml(S, p) {
-  const stand = gewonnen(S, p);
-  const gem = gemiddelde(S, p);
-  const vorige = ['Vorige', vorigeBeurt(S, p)];
-  const links = stand.length ? stand : [gem];
-  const rechts = stand.length ? [gem, vorige] : [vorige];
-  const kant = cijfers => cijfers.map(c => cijferRij(c, cijfers.length > 1 ? 'half' : '')).join('');
-  return `<dl class="cijfer">
-      ${kant(links)}
-      <div class="beurt"><dt class="sr">Deze beurt</dt><dd class="num sum">${dezeBeurt(S)}</dd></div>
-      ${kant(rechts)}
-    </dl>`;
+  const cijfers = [...gewonnen(S, p), gemiddelde(S, p), ['Vorige', vorigeBeurt(S, p)]];
+  return `<dl class="cijfer">${cijfers.map(cijferRij).join('')}</dl>`;
 }
 
 function pijlvak(S, i, kies, nieuw) {
@@ -221,7 +207,6 @@ export function beweegWorp(vlak, oud, nu) {
   if (Number.isFinite(oud.score) && Number.isFinite(nu.score) && oud.score !== nu.score) {
     tel($('#stand'), oud.score, nu.score);
   }
-  if (oud.punten !== nu.punten) vanaf($('.sum', vlak), { scale: 1.3 }, 350, { easing: VEER });
   if (nu.bust && !oud.bust) {
     const schud = [0, -14, 12, -9, 6, 0].map(x => ({ translate: `${x}px 0` }));
     beweeg(score, schud, 450, { easing: 'ease-out' });

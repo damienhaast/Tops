@@ -873,22 +873,35 @@ dd {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* twee, drie of vier cijfers: altijd gelijk verdeeld. Drie staan precies boven de pijlvakken. */
 .now > .cijfer {
   display: grid;
-  grid-template-columns: 1fr 1fr minmax(72px, auto) 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--s2);
   align-items: center;
-  height: 42px;
+  height: 52px;
   padding: 0 calc(var(--rr) + 16px) 0 calc(var(--l) + 16px);
   white-space: nowrap;
 }
-/* één cijfer aan een kant krijgt de ruimte van twee */
-.now > .cijfer > div:not(.half, .beurt) {
-  grid-column: span 2;
+.now > .cijfer dt {
+  opacity: 0.85;
 }
-.now .sum {
-  font-size: 36px;
-  line-height: 1;
+.now > .cijfer dd {
+  font-size: 28px;
   font-weight: 800;
+  font-stretch: var(--cijfer);
+  line-height: 28px;
+}
+/* weinig hoogte: de rij wordt lager, zodat de score de grootste blijft */
+@media (max-height: 700px) {
+  .now > .cijfer {
+    height: 40px;
+  }
+  .now > .cijfer dd {
+    font-size: 22px;
+    line-height: 22px;
+  }
 }
 .now.c3,
 .now.c5 {
@@ -1042,8 +1055,10 @@ dd {
 }
 .rest:not(.many) .cijfer b {
   display: block;
-  font-size: 16px;
-  line-height: 19px;
+  font-size: 18px;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 20px;
 }
 .rest:not(.many) .cijfer .gem {
   min-width: 40px;
@@ -1953,87 +1968,34 @@ dd {
   width: 100%;
   margin-top: var(--s6);
 }
-.set {
-  display: flex;
-  justify-content: space-between;
+/* knoppen per leg: één schuivende rij tot aan de rand van het scherm */
+.legkeuze {
+  flex-wrap: nowrap;
+  margin: 0 -16px var(--s4);
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.set span {
-  font-variant-numeric: tabular-nums;
+.legkeuze .chip {
+  flex: none;
 }
-.leg {
-  border-bottom: 1px solid var(--line);
+.legkeuze [aria-pressed='true'] {
+  background: var(--aan);
+  color: var(--op-aan);
 }
-.leg summary {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  min-height: 60px;
-  cursor: pointer;
-  list-style: none;
+.legregel {
+  margin: var(--s3) 0 var(--s4);
+  font-weight: 600;
 }
-.leg summary::-webkit-details-marker {
-  display: none;
-}
-.leg summary::before {
-  content: '';
-  width: 10px;
-  height: 34px;
-  border-radius: 2px;
-  background: var(--f);
-}
-.leg summary span {
-  flex: 1;
-}
-.leg summary small {
-  display: block;
-  font-size: 14px;
-  color: var(--mute);
-}
-.leg .ic {
-  rotate: 90deg;
-  transition: rotate 0.2s;
-}
-.leg[open] .ic {
-  rotate: -90deg;
-}
-/* per beurt: wat hij opleverde, de stand erna en de drie pijlen */
-.beurten {
-  padding: var(--s2) 0 var(--s3);
-  overflow-y: hidden;
-}
-.leg .beurten tr:last-child > * {
-  border-bottom: 0;
-}
-.beurten tr > :first-child {
-  width: 28px;
-  min-width: 28px;
-  color: var(--mute);
-  font-size: 14px;
-}
-.beurten thead :is(td, th) {
-  max-width: none;
-  text-align: left;
-}
-.beurten tbody td {
-  height: 54px;
-  min-width: 118px;
-  text-align: left;
-}
-.beurten td b {
-  display: inline-block;
-  min-width: 56px;
-  font-weight: 500;
-  color: var(--mute);
-}
-.beurten td .num {
-  font-size: 24px;
-}
-.beurten td small {
+.tabel td small {
   display: block;
   font-size: 14px;
   font-weight: 400;
   line-height: 18px;
   color: var(--mute);
+}
+.tabel tbody tr:has(small) :is(td, th) {
+  height: 58px;
 }
 h2.sec {
   margin: 23px 0 var(--s1);
