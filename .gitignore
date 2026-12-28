@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.DS_Store
+Thumbs.db
+# Echte foto's om te meten: er staat een kamer op
+training/fotos/
+# Losse fragmenten van de caller; de app gebruikt alleen app/stem/caller.bin
+training/stem/
+# Wifi-gegevens voor de ESP32
+geheim.h
+.claude/

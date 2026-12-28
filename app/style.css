@@ -1,0 +1,2392 @@
+@font-face {
+  font-family: Archivo;
+  src: url(fonts/archivo.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* ---- Design tokens ----
+   Donker is de standaard; licht gebruikt dezelfde tinten omgekeerd. */
+:root {
+  color-scheme: dark;
+  --groen: #0d6b44;
+  --goud: #e6d3ab;
+  --goudlijn: #c08f45;
+  --rood: #c4222a;
+  --creme: #f5ebd7;
+  --zwart: #120b07;
+  --blauw: #1c4f9c;
+  --oranje: #ef8b22;
+  --bruin: #573f2b;
+  --online: #46b57c;
+  --bg: light-dark(#fbf6ea, #1e130b);
+  --ink: light-dark(#1e130b, #f5ebd7);
+  --soft: light-dark(#ecdfc6, #3e2a1a);
+  --line: light-dark(#d8c6a4, #573f2b);
+  --mute: light-dark(#6b5540, #c2af92);
+  --aan: light-dark(#1e130b, #e6d3ab);
+  --op-aan: light-dark(#f5ebd7, #120b07); /* hoofdknop en gekozen optie */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 40px;
+  --r: 10px;
+  --tap: 48px;
+  --cijfer: 62%;
+  --l: env(safe-area-inset-left, 0px);
+  --rr: env(safe-area-inset-right, 0px);
+  --t: env(safe-area-inset-top, 0px);
+  --b: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='auto'] {
+  color-scheme: light dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (display-mode: fullscreen) {
+  :root {
+    --t: max(env(safe-area-inset-top, 0px), 14px);
+    --b: max(env(safe-area-inset-bottom, 0px), 8px);
+  }
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    400 16px/1.45 Archivo,
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+svg {
+  display: block;
+}
+.ic {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#app {
+  height: 100%;
+}
+.view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.num {
+  font-stretch: var(--cijfer);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.8;
+  letter-spacing: -0.01em;
+}
+
+/* spelerskleuren */
+.c0 {
+  --f: var(--rood);
+  --on: var(--creme);
+}
+.c1 {
+  --f: var(--groen);
+  --on: var(--creme);
+}
+.c2 {
+  --f: var(--bruin);
+  --on: var(--creme);
+}
+.c3 {
+  --f: var(--goud);
+  --on: var(--zwart);
+}
+.c4 {
+  --f: var(--blauw);
+  --on: var(--creme);
+}
+.c5 {
+  --f: var(--oranje);
+  --on: var(--zwart);
+}
+.field {
+  background: var(--f);
+  color: var(--on);
+  transition: background-color 0.25s;
+}
+
+/* knoppen */
+.icon {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: none;
+}
+.btn {
+  min-height: 56px;
+  padding: 0 var(--s5);
+  border-radius: var(--r);
+  background: var(--aan);
+  color: var(--op-aan);
+  font-weight: 700;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  text-align: center;
+}
+.btn.quiet {
+  background: var(--soft);
+  color: var(--ink);
+}
+.btn.small {
+  min-height: 44px;
+  font-size: 15px;
+  padding: 0 var(--s4);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn,
+.key,
+.chip,
+.icon,
+.step button,
+.slot {
+  transition:
+    scale 0.18s cubic-bezier(0.2, 1.3, 0.4, 1),
+    opacity 0.18s;
+}
+.btn:active,
+.key:active,
+.chip:active,
+.icon:active,
+.step button:active,
+button.slot:active {
+  scale: 0.95;
+  opacity: 0.85;
+}
+.seg button:active {
+  opacity: 0.75;
+}
+.seg {
+  display: flex;
+  background: var(--soft);
+  border-radius: var(--r);
+  padding: 3px;
+}
+.seg button {
+  flex: 1 1 auto;
+  min-height: 42px;
+  padding: 0 var(--s2);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--mute);
+}
+.seg [aria-pressed='true'] {
+  color: var(--op-aan);
+}
+/* het gekozen vlak ligt los onder de tekst, zodat het kan schuiven */
+.seg,
+.acts .sw {
+  isolation: isolate;
+}
+.seg button,
+.acts .sw button {
+  position: relative;
+  transition: color 0.2s;
+}
+.seg [aria-pressed='true']::before,
+.acts .sw [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  z-index: -1;
+  border-radius: 8px;
+  background: var(--aan);
+}
+.acts .sw [aria-pressed='true']::before {
+  border-radius: var(--r);
+}
+.top {
+  display: flex;
+  align-items: center;
+  padding: calc(var(--t) + 6px) calc(var(--rr) + 8px) 6px calc(var(--l) + 8px);
+}
+.top h1 {
+  font-size: 20px;
+  font-weight: 700;
+  flex: 1;
+}
+.scroll {
+  overflow-y: auto;
+  flex: 1;
+  -webkit-overflow-scrolling: touch;
+}
+.pad {
+  padding: var(--s4) calc(var(--rr) + 16px) calc(var(--b) + 24px) calc(var(--l) + 16px);
+  max-width: 680px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* logo: accentkleuren per vlak */
+.top .logo {
+  display: flex;
+  align-items: center;
+}
+.logo svg {
+  height: 37.5px;
+  width: auto;
+}
+.field {
+  --la: var(--goud);
+  --ls: currentColor;
+}
+.field.c3,
+.field.c5 {
+  --la: var(--rood);
+  --ls: var(--groen);
+}
+
+/* vilt en stralen: alleen op het groene vlak bovenaan */
+.vilt {
+  position: relative;
+  isolation: isolate;
+  background: var(--groen);
+  color: var(--creme);
+  border-bottom: 2px solid var(--goudlijn);
+}
+.vilt::after,
+.wissel.c1::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url(img/vilt.png) 0 0/128px;
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+}
+.stralen {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url(img/stralen.svg) 50% 100% / cover no-repeat;
+}
+
+/* ---- Start ---- */
+.home .field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 38%;
+  overflow: hidden;
+}
+@media (max-height: 700px) {
+  .home .field {
+    min-height: 32%;
+  }
+  .home .spellen {
+    padding-top: 12px;
+  }
+  .home .regelknop {
+    min-height: 52px;
+  }
+  .home .stippen {
+    padding-bottom: 12px;
+  }
+}
+.home > .scroll {
+  flex: 0 1 auto;
+}
+.home > .scroll .pad {
+  padding-block: var(--s2) var(--s1);
+}
+.home .top {
+  position: relative;
+  padding-left: calc(var(--l) + 16px);
+}
+.home .logo {
+  flex: 1;
+}
+/* de ring om het bord: het stipje zegt of hij verbonden is. Op verzoek alleen kleur, geen vinkje of kruisje */
+.ringknop {
+  position: relative;
+}
+.ringknop::after {
+  content: '';
+  position: absolute;
+  right: 7px;
+  bottom: 9px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--groen);
+  border-radius: 50%;
+  background: #f6ecd9;
+}
+.ringknop[data-stand='er']::after {
+  background: #6fe0a3; /* lichter dan --online, want dit staat op het groen */
+}
+.ringknop[data-stand='weg']::after {
+  background: #ff7a59;
+}
+.modes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  touch-action: pan-y;
+  cursor: grab;
+  outline-offset: -4px;
+}
+.modes:active {
+  cursor: grabbing;
+}
+.spellen::-webkit-scrollbar {
+  display: none;
+}
+.modes b {
+  grid-area: 1/1;
+  justify-self: center;
+  will-change: transform;
+  white-space: nowrap;
+  font-size: 100px;
+  font-variant-numeric: normal;
+}
+.sleept {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.modes,
+.spellen {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stippen {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 0 18px;
+}
+.stippen span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--creme);
+  opacity: 0.4;
+  transition:
+    width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s;
+}
+.stippen .aan {
+  width: 20px;
+  opacity: 1;
+  background: var(--goud);
+}
+.about {
+  position: relative;
+  padding: 0 28px var(--s3);
+  text-align: center;
+  line-height: 1.2;
+  font-weight: 500;
+  min-height: 50px;
+  display: grid;
+  place-items: end center;
+  text-wrap: balance;
+}
+/* spelkeuze: namen op een rij, los onder het groene vlak */
+.spellen {
+  flex: none;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  isolation: isolate;
+  padding: 14px calc(var(--rr) + 16px) var(--s2) calc(var(--l) + 16px);
+}
+.spellen button {
+  flex: 1 0 auto;
+  position: relative;
+  height: 44px;
+  padding: 0 14px;
+  color: var(--mute);
+  font-weight: 600;
+  font-size: 15px;
+  transition: color 0.2s;
+}
+.spellen [aria-pressed='true'] {
+  color: var(--op-aan);
+}
+.spellen [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  z-index: -1;
+  border-radius: var(--r);
+  background: var(--aan);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: 65px;
+  border-bottom: 1px solid var(--line);
+  padding: var(--s2) 0;
+}
+label.row {
+  cursor: pointer;
+}
+.row > span:first-child,
+dt {
+  font-weight: 500;
+  flex: 0 1 auto;
+}
+.row small {
+  display: block;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.row .seg {
+  flex: none;
+}
+.row .seg button {
+  padding: 0 10px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.step output {
+  min-width: 28px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+dd {
+  font-weight: 700;
+}
+.step button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r);
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+}
+.home h2 {
+  font-size: 17px;
+}
+.home .kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.home .kop button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-left: 16px;
+  font-weight: 600;
+  color: var(--aan);
+}
+.home .kop .ic {
+  width: 20px;
+  height: 20px;
+}
+/* wie er meedoet: de rij schuift opzij als hij te lang is */
+.cirkels {
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px;
+  padding: 7px 10px var(--s2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: 113px; /* met plek voor 'hier' of 'online' onder de naam */
+}
+.cirkels li {
+  flex: none;
+}
+.cirkels::-webkit-scrollbar {
+  display: none;
+}
+.cirkel {
+  width: 72px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--mute);
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: pan-x;
+}
+.cirkel .rond {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 7px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 800;
+}
+.cirkel b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.cirkel small {
+  font-size: 14px;
+}
+.cirkel[aria-pressed='true'] .rond {
+  background: var(--f);
+  color: var(--on);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--aan);
+}
+.cirkel[aria-pressed='true'] b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.cirkel :is(.online, .bezet)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--online);
+}
+.cirkel .bezet::after {
+  background: var(--oranje);
+}
+/* een venster met een paar keuzes onder elkaar */
+.keuzes {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.keuzes button {
+  min-height: 64px;
+  padding: 10px 16px;
+  border-radius: var(--r);
+  background: var(--soft);
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.keuzes button:disabled {
+  opacity: 0.55;
+}
+.keuzes small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.regelknop {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 60px;
+  padding: 0 12px 0 14px;
+  border-radius: var(--r);
+  background: var(--soft);
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.regelknop span {
+  flex: 1;
+}
+.regelknop small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.regelknop .ic {
+  color: var(--mute);
+  width: 20px;
+  height: 20px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r);
+  background: var(--f, var(--soft));
+  color: var(--on, var(--ink));
+  font-weight: 600;
+}
+.go {
+  display: flex;
+  gap: var(--s2);
+  padding: var(--s3) calc(var(--rr) + 16px) calc(var(--b) + 12px) calc(var(--l) + 16px);
+  background: var(--bg);
+}
+.go .btn:last-child {
+  flex: 1;
+}
+
+/* ---- Spelers ---- */
+.wie {
+  display: flex;
+  align-items: center;
+  min-height: 73px;
+  border-bottom: 1px solid var(--line);
+}
+.wie .naam {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.wie .naam > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wie .naam::before {
+  content: '';
+  width: 14px;
+  height: 32px;
+  border-radius: 3px;
+  background: var(--f);
+  flex: none;
+}
+.wie small {
+  display: block;
+  margin-top: 3px;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+}
+.wie .ic {
+  margin-left: auto;
+  color: var(--mute);
+}
+.spelers h2 {
+  margin: 18px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.spelers h2:first-child {
+  margin-top: 0;
+}
+.spelers .pad {
+  padding-top: 11px;
+}
+.spelers .go .btn {
+  flex: 1 1 0;
+}
+
+.seg button {
+  position: relative;
+  min-width: 44px;
+}
+.seg button::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+
+/* ---- Spel ---- */
+.game {
+  display: grid;
+  grid-template: minmax(212px, 1fr) auto minmax(0, min(46%, 100vw)) auto/minmax(0, 1fr);
+  grid-template-areas: 'f' 'o' 'p' 'a';
+}
+.now {
+  --gloed: var(--goud);
+  isolation: isolate;
+  position: relative;
+  border-bottom: 2px solid var(--goudlijn);
+  grid-area: f;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.now .top h1 {
+  text-align: center;
+  font-size: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.now .mid {
+  flex: 1;
+  margin: 0 calc(var(--rr) + 16px) 0 calc(var(--l) + 16px);
+  min-height: 0;
+  container-type: size;
+}
+.kern {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.now .big {
+  font-size: min((100cqh - 6px)/0.8, 40cqw, 160px);
+}
+.now .big:has(+ .hint:not(:empty)) {
+  font-size: min((100cqh - 60px)/0.8, 40cqw, 160px);
+}
+/* weinig hoogte: score en uitworp naast elkaar */
+@container (max-height:109px) {
+  .now .big.big,
+  .now .big.big:has(+ .hint) {
+    font-size: min((100cqh - 6px)/0.8, 26cqw);
+  }
+  .kern {
+    flex-direction: row;
+    gap: 24px;
+  }
+  .now .hint .route {
+    font-size: 40px;
+  }
+  .now .hint.groot,
+  .hint b {
+    font-size: 24px;
+  }
+}
+.cijfer dt {
+  font-weight: 400;
+}
+.cijfer > div {
+  display: flex;
+  gap: 0.25em;
+}
+.cijfer :is(b, dd) {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.now > .cijfer {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s2);
+  align-items: center;
+  justify-items: center;
+  height: 34px;
+  padding: 0 calc(var(--rr) + 16px) 0 calc(var(--l) + 16px);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.now .sum {
+  font-size: 32px;
+  font-weight: 800;
+}
+.now.c3,
+.now.c5 {
+  --gloed: var(--rood);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.now .stralen {
+  opacity: 0.75;
+}
+.wissel {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--f);
+}
+.now .hint {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+}
+.now .hint:empty {
+  display: none;
+}
+.now .hint.groot,
+.hint b {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+}
+.hint .route {
+  display: block;
+  font-size: 52px;
+  line-height: 48px;
+  font-weight: 700;
+  font-stretch: 62%;
+  color: var(--gloed);
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s2);
+  padding: var(--s2) calc(var(--rr) + 16px) var(--s3) calc(var(--l) + 16px);
+  align-items: center;
+}
+.slot {
+  width: 100%;
+  height: 52px;
+  border-radius: var(--r);
+  background: rgb(62 42 26);
+  color: var(--creme);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: 26px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.slot.doubt {
+  outline: 2px dashed currentColor;
+  outline-offset: -2px;
+}
+.slot.doubt::after {
+  content: '?';
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  font-size: 15px;
+}
+.slot.on {
+  animation: land 0.28s ease-out;
+}
+@keyframes land {
+  from {
+    transform: translateY(-14px) scale(1.12);
+  }
+}
+.slot[aria-pressed='true'] {
+  background: var(--goud);
+  color: var(--zwart);
+  outline: 0;
+  scale: 1.05;
+}
+.c3 .slot[aria-pressed='true'] {
+  background: var(--rood);
+  color: var(--creme);
+}
+.pijl.gekozen {
+  fill: var(--goud);
+  stroke: var(--rood);
+  r: 12px;
+}
+.slot.straks {
+  box-shadow: inset 0 0 0 2px var(--gloed);
+}
+.others {
+  grid-area: o;
+  max-height: 34vh;
+  overflow: auto;
+}
+/* wie wacht: naam links, stand rechts, onder elkaar uitgelijnd */
+.rest:not(.many) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0 var(--s3);
+  padding: 0 calc(var(--rr) + 16px) 0 calc(var(--l) + 16px);
+}
+.other {
+  display: grid;
+  align-items: center;
+  min-height: 50px;
+}
+.rest:not(.many) .other {
+  grid-column: 1/-1;
+  grid-template-columns: subgrid;
+}
+.other::before {
+  content: '';
+  width: 14px;
+  height: 26px;
+  background: var(--f);
+  border-radius: 3px;
+}
+.other span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.other > span {
+  font-weight: 600;
+}
+.other small {
+  color: var(--mute);
+  font-size: 14px;
+}
+.other .cijfer b {
+  color: var(--ink);
+}
+.other > b {
+  font-size: 32px;
+  text-align: right;
+}
+.crick thead,
+.crick tbody,
+.crick tr {
+  display: contents;
+}
+.crick {
+  --rij: 36px;
+  display: grid;
+  grid-template-columns: minmax(84px, 2.6fr) repeat(7, minmax(0, 1fr)) minmax(44px, auto);
+  align-items: center;
+  padding: 4px calc(var(--rr) + 10px) 6px calc(var(--l) + 10px);
+}
+.crick.vol {
+  --rij: 32px;
+}
+.crick :is(th, td) {
+  height: var(--rij);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 15px;
+}
+.crick thead :is(th, td) {
+  height: 26px;
+  color: var(--mute);
+}
+.crick .n {
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: var(--s2);
+  padding-left: 6px;
+  min-width: 0;
+}
+.crick .n::before {
+  content: '';
+  width: 10px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--f);
+  flex: none;
+}
+.crick .n span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crick .sc {
+  font-size: 24px;
+  font-weight: 800;
+  justify-content: end;
+  padding-right: 6px;
+}
+.crick .nu {
+  background: var(--soft);
+}
+.crick .n.nu {
+  border-radius: 8px 0 0 8px;
+}
+.crick .sc.nu {
+  border-radius: 0 8px 8px 0;
+}
+.niets {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--mute);
+  opacity: 0.45;
+}
+.crick svg {
+  width: 26px;
+  height: 26px;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  fill: none;
+  stroke-linecap: round;
+}
+.crick .shut {
+  opacity: 0.3;
+}
+.panel {
+  grid-area: p;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+.live {
+  position: absolute;
+  inset: 0;
+  background: var(--zwart);
+}
+.live canvas,
+.live svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.live canvas {
+  object-fit: cover;
+}
+.live .st:empty {
+  display: none;
+}
+.live .st {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  background: rgb(62 42 26/0.9);
+  color: var(--creme);
+  border-radius: var(--r);
+  padding: 7px 12px;
+  font-weight: 500;
+  font-size: 14px;
+  max-width: calc(100% - 76px);
+}
+.wacht {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+}
+.wacht h1 {
+  font: inherit;
+}
+.wachten {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 var(--s5);
+  text-align: center;
+  color: var(--mute);
+}
+.wachten b {
+  font-size: 24px;
+  color: var(--ink);
+}
+.panel .dartboard {
+  padding: 2px;
+}
+.onder {
+  fill: var(--oranje);
+  fill-opacity: 0.85;
+}
+.doel {
+  stroke: var(--goud);
+  stroke-width: 4;
+}
+.doel.vol {
+  fill: var(--goud);
+  stroke: none;
+}
+.dartboard {
+  height: 100%;
+  width: 100%;
+  touch-action: none;
+  display: block;
+  cursor: crosshair;
+}
+.dartboard {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* vergrootglas boven je vinger; js/onderdelen/bord-kiezen.js zet hem op zijn plek */
+.loep {
+  position: fixed;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--zwart);
+  box-shadow:
+    0 0 0 3px var(--goud),
+    0 10px 30px rgb(0 0 0/0.55);
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% -50%;
+  scale: 0.4;
+  transform-origin: 50% 100%;
+  transition:
+    scale 0.18s cubic-bezier(0.2, 1.3, 0.4, 1),
+    opacity 0.12s;
+  z-index: 5;
+}
+.loep.open {
+  opacity: 1;
+  scale: 1;
+}
+.loep svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.loep.buiten svg {
+  opacity: 0.3;
+}
+/* het kruis: precies hier telt de pijl */
+.loep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--creme), var(--creme)) 50% 50%/2px 22px no-repeat,
+    linear-gradient(var(--creme), var(--creme)) 50% 50%/22px 2px no-repeat;
+  filter: drop-shadow(0 0 1.5px #000);
+}
+.loep.buiten::after {
+  content: none;
+}
+.loep b {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  translate: -50% 0;
+  background: var(--goud);
+  color: var(--zwart);
+  border-radius: 8px;
+  padding: 2px 10px;
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.loep.buiten b {
+  top: 50%;
+  translate: -50% -50%;
+}
+.keys {
+  height: 100%;
+  display: grid;
+  grid-template: 44px repeat(4, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px;
+}
+.keys .seg {
+  grid-column: 1/-1;
+  background: none;
+  padding: 0;
+}
+.keys .seg button {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+.key {
+  background: var(--soft);
+  border-radius: 8px;
+  font-weight: 700;
+  font-stretch: 75%;
+  font-size: 22px;
+  transition:
+    background 0.15s,
+    scale 0.15s;
+}
+.key:active {
+  scale: 0.95;
+}
+.key.mik {
+  background: var(--aan);
+  color: var(--op-aan);
+}
+.key.mis {
+  grid-column: span 2;
+}
+.keys.acht {
+  grid-template: 44px repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+}
+.acht .key {
+  font-size: 30px;
+}
+.acht .mis {
+  grid-column: auto;
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .keys.acht {
+    grid-template: 44px repeat(2, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
+  }
+  .acht .mis {
+    grid-column: span 2;
+  }
+}
+.acts {
+  grid-area: a;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: var(--s2);
+  padding: var(--s2) calc(var(--rr) + 12px) calc(var(--b) + 8px) calc(var(--l) + 12px);
+}
+.acts .btn {
+  min-height: 54px;
+  padding: 0 13px;
+}
+.acts #next {
+  padding: 0 6px;
+}
+.acts .undo {
+  padding: 0 16px;
+}
+.acts.ander {
+  display: flex;
+}
+.acts.ander #next {
+  flex: 1;
+  background: var(--soft);
+  color: var(--ink);
+}
+.acts.ander :is(.sw, .undo:disabled) {
+  display: none;
+}
+.acts .sw {
+  display: flex;
+  background: var(--soft);
+  border-radius: var(--r);
+}
+.acts .sw button {
+  width: 44px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r);
+  color: var(--mute);
+}
+.acts .sw [aria-pressed='true'] {
+  color: var(--op-aan);
+}
+@media (max-width: 370px) {
+  .acts {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .acts .btn {
+    padding: 0 9px;
+  }
+  .acts .btn:not(.undo) {
+    font-size: 15px;
+  }
+  .acts .btn.undo {
+    padding: 0 10px;
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .game {
+    grid-template: minmax(176px, 1fr) minmax(0, auto) auto/minmax(0, 1.1fr) minmax(340px, 1fr);
+    grid-template-areas: 'f p' 'o p' 'o a';
+  }
+  .game .others {
+    max-height: none;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+  }
+  .game .slots,
+  .game .rest:not(.many),
+  .game .many .other,
+  .game .crick {
+    padding-right: 16px;
+  }
+  .game .now .top {
+    padding-right: 8px;
+  }
+  .acts {
+    padding-left: 12px;
+  }
+  .game .others {
+    display: grid;
+    align-content: safe center;
+    padding-bottom: var(--b);
+  }
+  .cam {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(320px, 38%);
+    grid-template-areas: 's h' 's f';
+  }
+  .cam .stage {
+    grid-area: s;
+  }
+  .cam .foot {
+    grid-area: f;
+    align-self: end;
+    padding-left: 16px;
+  }
+  .cam .top {
+    grid-area: h;
+    padding-left: 8px;
+  }
+  .home {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto/minmax(0, 1fr) minmax(320px, 1fr);
+  }
+  .home .field {
+    grid-row: 1/4;
+  }
+
+  .result {
+    flex-direction: row !important;
+  }
+  .result > * {
+    flex: 1 1 0 !important;
+    min-width: 0;
+  }
+  .result .field {
+    border-bottom: 0;
+  }
+  .result .pad {
+    padding-top: 20px;
+  }
+  .result .go .btn {
+    white-space: nowrap;
+  }
+}
+@media (max-height: 460px) {
+  .slot {
+    height: 44px;
+    font-size: 22px;
+  }
+  .now .slots {
+    padding-bottom: var(--s2);
+  }
+  .crick {
+    --rij: 32px;
+  }
+  .crick.vol {
+    --rij: 25px;
+  }
+  .crick.vol svg {
+    width: 21px;
+    height: 21px;
+  }
+  .crick.vol .sc {
+    font-size: 20px;
+  }
+  .other {
+    min-height: 40px;
+  }
+  .acts .btn,
+  .acts .sw button {
+    min-height: 46px;
+    height: 46px;
+  }
+  .home .about {
+    min-height: 0;
+    font-size: 14px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 700px) {
+  /* kleine telefoon, liggend */
+  .game {
+    grid-template-columns: minmax(0, 1fr) 304px;
+  }
+  .acts {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .acts .btn {
+    padding: 0 9px;
+  }
+  .acts .btn:not(.undo) {
+    font-size: 15px;
+  }
+  .acts .btn.undo {
+    padding: 0 10px;
+  }
+  .game .crick {
+    grid-template-columns: minmax(0, 2.7fr) repeat(7, minmax(0, 1fr)) 32px;
+    padding-inline: calc(var(--l) + 4px) 4px;
+  }
+  .crick :is(th, td) {
+    font-size: 13px;
+  }
+  .crick .n {
+    gap: 5px;
+    padding-left: 4px;
+  }
+  .crick .n::before {
+    width: 6px;
+  }
+  .crick svg,
+  .crick.vol svg {
+    width: 18px;
+    height: 18px;
+  }
+  .crick .sc,
+  .crick.vol .sc {
+    font-size: 18px;
+    padding-right: 4px;
+  }
+  .now .slots {
+    gap: 6px;
+    padding-inline: calc(var(--l) + 12px) 12px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 340px) {
+  .crick.vol {
+    --rij: 19px;
+    padding-block: 0 2px;
+  }
+  .crick.vol thead :is(th, td) {
+    height: 20px;
+  }
+  .game {
+    grid-template-rows: minmax(160px, 1fr) minmax(0, auto) auto;
+  }
+}
+
+/* veel spelers: twee kolommen */
+.many {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.many .other {
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 0 var(--s2);
+  align-content: center;
+  min-height: 46px;
+  padding: 0 16px;
+}
+.many .other::before,
+.many .other > b {
+  grid-row: 1/3;
+}
+.many .other::before {
+  width: 10px;
+  height: 32px;
+}
+.many .other .cijfer {
+  grid-area: 2/2;
+  line-height: 17px;
+}
+.many .other > b {
+  font-size: 26px;
+  grid-column: 3;
+}
+/* ---- Camera instellen ---- */
+.cam {
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
+}
+.stage {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--zwart);
+}
+.stage video,
+.stage canvas.src,
+.stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.stage .loupe {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: 3px solid var(--goud);
+  display: none;
+  background: #000;
+}
+.wire {
+  fill: none;
+  stroke: var(--creme);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.6;
+}
+.found .wire {
+  stroke: var(--goud);
+}
+.grip {
+  fill: var(--creme);
+  stroke: var(--zwart);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+}
+.cam .foot {
+  padding: var(--s3) calc(var(--rr) + 16px) calc(var(--b) + 12px) calc(var(--l) + 16px);
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+.cam .foot p {
+  font-size: 14px;
+  line-height: 19px;
+  min-height: 38px;
+  display: grid;
+  align-items: end;
+}
+.lens {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: 13px;
+}
+.lens[hidden] {
+  display: none;
+}
+.lens input {
+  flex: 1;
+  width: auto;
+}
+.lens b {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 2.8em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lens .btn,
+.flits {
+  min-height: 46px;
+}
+.flits {
+  width: 46px;
+  flex: none;
+  border-radius: var(--r);
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+}
+.flits[aria-pressed='true'] {
+  background: var(--aan);
+  color: var(--op-aan);
+}
+.lens .btn {
+  padding: 0 12px;
+  font-weight: 600;
+}
+.lens .btn .ic {
+  width: 20px;
+  height: 20px;
+}
+.knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: 22px;
+}
+.knoppen .btn {
+  flex: 1 1 auto;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.knoppen .btn:last-child {
+  font-size: 17px;
+}
+.cam select {
+  flex: 1 0 100%;
+  background: var(--soft);
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--r);
+  height: 44px;
+  padding: 0 10px;
+}
+
+/* ---- Uitslag, statistieken, instellingen ---- */
+.result .field {
+  flex: 0 0 40%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-bottom: 2px solid var(--goudlijn);
+  padding: calc(var(--t) + 16px) 16px 0;
+}
+.cijfers {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.result h1 {
+  white-space: nowrap;
+  font-size: 87px;
+  font-stretch: 75%;
+  font-weight: 700;
+}
+.result .go .btn:first-child {
+  min-width: 104px;
+}
+.result .field p {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+.result .pad {
+  padding-top: 27px;
+}
+.tabel {
+  overflow-x: auto;
+}
+.tabel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tabel :is(td, th) {
+  padding: 0 0 0 12px;
+  height: 48px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tabel tr > :first-child {
+  text-align: left;
+  font-weight: 500;
+  padding-left: 0;
+  width: 100%;
+}
+.tabel thead :is(td, th) {
+  height: 40px;
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  vertical-align: top;
+  min-width: 94px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabel thead td {
+  max-width: none;
+}
+.tabel thead th::before {
+  content: '';
+  display: block;
+  height: 4px;
+  background: var(--f);
+  border-radius: 2px;
+  margin-bottom: 5px;
+}
+.head {
+  display: flex;
+  align-items: end;
+  gap: 36px;
+  margin: 20px 0 30px;
+}
+.head b {
+  font-size: 98px;
+  margin-bottom: -6px;
+}
+.head p {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--mute);
+}
+.stats .pad {
+  padding-top: 4px;
+}
+.stats .row {
+  min-height: 56px;
+  padding: 0;
+}
+.stats .chip {
+  padding: 0 17px;
+}
+.verloop {
+  width: 100%;
+  margin-top: 14px;
+  overflow: visible;
+}
+.lijn {
+  fill: none;
+  stroke: var(--lijnkleur);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  --lijnkleur: light-dark(#0d6b44, #e6d3ab);
+}
+.inst .pad {
+  padding-top: 4px;
+}
+.inst .row {
+  min-height: 73px;
+  width: 100%;
+  text-align: left;
+}
+.inst .row > .ic {
+  color: var(--mute);
+  margin-right: -1px;
+}
+.inst .row small {
+  margin-top: 2px;
+}
+.inst .onder-elkaar {
+  display: block;
+  padding: 14px 0 16px;
+}
+.onder-elkaar .seg {
+  margin-top: 10px;
+}
+.onder-elkaar .seg button {
+  flex: 1 1 0;
+  min-height: 50px;
+  line-height: 1.2;
+}
+.onder-elkaar .seg button:last-child {
+  flex-grow: 0.6;
+}
+.game-row {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 62px;
+  border-bottom: 1px solid var(--line);
+}
+.game-row::before {
+  content: '';
+  width: 10px;
+  height: 34px;
+  border-radius: 2px;
+  background: var(--f);
+}
+.game-row span {
+  flex: 1;
+}
+.game-row small {
+  display: block;
+  color: var(--mute);
+  font-size: 14px;
+}
+.leeg {
+  padding: 12px 0;
+}
+h2.sec {
+  margin: 23px 0 var(--s1);
+}
+.stats h2.sec ~ h2.sec {
+  margin-top: var(--s6);
+}
+h2.sec:first-child {
+  margin-top: var(--s2);
+}
+.switch {
+  appearance: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--line);
+  position: relative;
+  margin: 0;
+  flex: none;
+  transition: background 0.2s;
+  cursor: pointer;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  left: 4px;
+  top: 4px;
+  border-radius: 50%;
+  background: var(--creme);
+  transition: translate 0.25s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.switch:checked {
+  background: var(--groen);
+}
+.switch:checked::after {
+  translate: 20px 0;
+}
+input[type='range'] {
+  --k: light-dark(#0d6b44, #e6d3ab);
+  appearance: none;
+  background: none;
+  width: min(46vw, 172px);
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--k), var(--k)) 0 / calc(13px + (100% - 26px) * var(--p, 0.5)) 100% no-repeat,
+    var(--line);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--creme);
+  box-shadow: 0 0 0 1px rgb(18 11 7/0.25);
+}
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+input[type='range']::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--k);
+}
+input[type='range']::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--creme);
+}
+.btn.rood {
+  background: var(--rood);
+  color: var(--creme);
+}
+.lijst {
+  display: grid;
+  gap: var(--s2);
+}
+input[type='text'] {
+  width: 100%;
+  height: 52px;
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  padding: 0 14px;
+  font-size: 17px;
+}
+input[type='text']:focus {
+  border-color: var(--ink);
+  outline: 0;
+}
+textarea {
+  width: 100%;
+  height: 180px;
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 10px;
+  font: inherit;
+}
+/* een formulier in een venster verandert niets aan de indeling */
+dialog form,
+#uitdaging {
+  display: contents;
+}
+dialog {
+  border: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  width: min(100%, 520px);
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  border-radius: 18px 18px 0 0;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #000a;
+}
+dialog .in {
+  padding: var(--s5) 20px calc(var(--b) + 20px);
+  display: grid;
+  gap: var(--s4);
+}
+@media (min-width: 620px) {
+  dialog {
+    margin: auto;
+    border-radius: 18px;
+  }
+}
+.stack {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.stack .btn {
+  flex: 1 1 auto;
+}
+.swatches {
+  display: flex;
+  gap: var(--s2);
+}
+.swatches button {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r);
+  background: var(--f);
+  color: var(--on);
+  display: grid;
+  place-items: center;
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--b) + 92px);
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--r);
+  padding: 12px 16px;
+  font-weight: 600;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  z-index: 9;
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+#toast {
+  pointer-events: none;
+}
+#toast button {
+  pointer-events: auto;
+  font-weight: 800;
+  text-decoration: underline;
+  min-height: 32px;
+}
+/* ---- Beweging ---- */
+#opstart {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: var(--groen);
+  color: var(--creme);
+  --la: var(--goud);
+  --ls: currentColor;
+}
+#opstart svg {
+  width: min(56vw, 300px);
+  height: auto;
+  transform-origin: 0 0;
+  overflow: visible;
+}
+@keyframes op {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@keyframes opzij {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+@keyframes neer {
+  from {
+    translate: 0 -100%;
+  }
+}
+@keyframes omhoog {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes groei {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+}
+@keyframes waaier {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+@keyframes teken {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes balk {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes meld {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+.home.in .stralen {
+  animation: waaier 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: 50% 104%;
+}
+.home.in .modes {
+  animation: groei 0.55s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.home.in .logo,
+.home.in .about,
+.home.in .stippen,
+.home.in .spellen {
+  animation: op 0.5s 0.12s both;
+}
+.home.in #setup > *,
+.in .pad > :not(ul, dl),
+.in .pad > :is(ul, dl) > *,
+.in .tabel tbody tr {
+  animation: op 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.regels.in .pad > *,
+.spelers.in .pad > *,
+.spelers.in .pad > ul > *,
+.stats.in .pad > *,
+.stats.in .pad > :is(ul, dl) > *,
+.inst.in .pad > * {
+  animation-name: opzij;
+}
+:is(.in #setup, .in .pad, .in .pad > :is(ul, dl), .in tbody) > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+:is(.in #setup, .in .pad, .in .pad > :is(ul, dl), .in tbody) > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+:is(.in #setup, .in .pad, .in .pad > :is(ul, dl), .in tbody) > :nth-child(4) {
+  animation-delay: 0.12s;
+}
+:is(.in #setup, .in .pad, .in .pad > :is(ul, dl), .in tbody) > :nth-child(5) {
+  animation-delay: 0.16s;
+}
+:is(.in #setup, .in .pad, .in .pad > :is(ul, dl), .in tbody) > :nth-child(6) {
+  animation-delay: 0.2s;
+}
+:is(.in #setup, .in .pad, .in .pad > :is(ul, dl), .in tbody) > :nth-child(n + 7) {
+  animation-delay: 0.24s;
+}
+.in .go .btn {
+  animation: op 0.45s 0.2s both;
+}
+.in .top h1 {
+  animation: opzij 0.35s both;
+}
+.game.in .now {
+  animation: neer 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.game.in .others {
+  animation: op 0.4s 0.2s both;
+}
+.game.in .panel {
+  animation: groei 0.5s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.game.in .acts {
+  animation: omhoog 0.45s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.result.in h1 {
+  animation: groei 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.result.in .field p {
+  animation: op 0.45s 0.35s both;
+}
+.result.in th::before {
+  animation: balk 0.5s 0.3s both;
+  transform-origin: 0 50%;
+}
+.lijn {
+  stroke-dasharray: 1;
+}
+.stats.in .lijn {
+  animation: teken 1s 0.3s ease-out both;
+}
+.pijl {
+  fill: var(--creme);
+  stroke: var(--zwart);
+  stroke-width: 6.3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+dialog {
+  translate: 0 100%;
+  transition:
+    translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+dialog[open] {
+  translate: 0 0;
+}
+dialog:not([open]) {
+  pointer-events: none;
+}
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog[open] {
+    translate: 0 100%;
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+#toast {
+  animation: meld 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* gemiddelde van de dartbot */
+.niveau {
+  display: grid;
+  gap: var(--s2);
+  text-align: center;
+}
+.niveau output {
+  font-size: 88px;
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: var(--cijfer);
+}
+.niveau input[type='range'] {
+  width: 100%;
+  margin-bottom: var(--s3);
+}
+.niveau input[type='range']:focus-visible {
+  outline: 0;
+}
+.niveau input[type='range']:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--goudlijn);
+  outline-offset: 2px;
+}
+.niveau input[type='range']:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--goudlijn);
+  outline-offset: 2px;
+}
+/* flits en zoom */
+.live .torch {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r);
+  display: grid;
+  place-items: center;
+  background: rgb(62 42 26/0.95);
+  color: var(--creme);
+}
+.live .torch[aria-pressed='true'] {
+  background: var(--goud);
+  color: var(--zwart);
+}
+.stage .src {
+  transform-origin: center;
+}
+.live .torch svg {
+  position: static;
+  width: 24px;
+  height: 24px;
+}
+/* account */
+.fout {
+  border-left: 4px solid var(--rood);
+  padding-left: 12px;
+  font-weight: 500;
+}
+.qr {
+  display: block;
+  width: min(100%, 260px);
+  margin: 0 auto;
+  border-radius: var(--r);
+}
+.vraag {
+  font-weight: 500;
+}
+.vraag + .chips {
+  padding: 0;
+}
+#sheet .chip[aria-pressed='true'] {
+  background: var(--aan);
+  color: var(--op-aan);
+}
+.welkom .field {
+  flex: 1 1 0;
+  min-height: 150px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding-top: var(--t);
+}
+.welkom .logo svg {
+  height: 84px;
+}
+.welkom > .scroll {
+  flex: 0 1 auto;
+}
+.welkom .pad {
+  display: grid;
+  gap: var(--s3);
+  padding-block: var(--s5) var(--s3);
+}
+.welkom h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+.welkom .chips {
+  padding: 0;
+}
+.welkom .chip[aria-pressed='true'] {
+  background: var(--aan);
+  color: var(--op-aan);
+}
+.welkom .klein {
+  color: var(--mute);
+  font-size: 14px;
+}
+.welkom .go {
+  flex-wrap: wrap;
+}
+.welkom .go .btn {
+  flex: 1 1 auto;
+}
+.welkom [hidden] {
+  display: none;
+}
+.welkom.in .stralen {
+  animation: waaier 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: 50% 104%;
+}
+@media (min-aspect-ratio: 1/1) {
+  .welkom {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto/minmax(0, 1fr) minmax(320px, 1fr);
+  }
+  .welkom .field {
+    grid-row: 1/3;
+    border-bottom: 0;
+  }
+  .welkom > .scroll {
+    min-height: 0;
+  }
+  .welkom .pad {
+    padding-top: var(--s4);
+  }
+}

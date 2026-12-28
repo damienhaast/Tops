@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Tops darts",
+  "short_name": "Tops",
+  "description": "Darts tellen met de camera van je telefoon.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0D6B44",
+  "theme_color": "#0D633E",
+  "categories": ["sports", "games"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "501", "url": "./?spel=x01", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Cricket", "url": "./?spel=cricket", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

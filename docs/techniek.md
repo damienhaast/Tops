@@ -1,0 +1,170 @@
+# Hoe Tops werkt
+
+Tops is een installeerbare web-app (PWA) in gewone HTML, CSS en JavaScript, zonder build-stap. Paden hieronder gaan uit van de hoofdmap.
+
+## Mappen
+
+| Plek | Wat er staat |
+| --- | --- |
+| `app/` | De app. Alleen deze map staat online |
+| `functions/` | De server voor accounts. Cloudflare zoekt hem onder deze naam |
+| `server/` | De database en het controleren van passkeys |
+| `docs/` | Deze uitleg en de plaatjes voor de README |
+| `esp32/` | De ring: een schets voor een ESP32 |
+| `training/` | Netwerken trainen, meten, het bord tekenen en de stem ophalen. Niet nodig om de app te draaien |
+
+In `app/`:
+
+| Plek | Wat er staat |
+| --- | --- |
+| `index.html`, `style.css` | De pagina en de vormgeving |
+| `js/app.js`, `js/opslag.js` | Begin van de app, en spelers, potjes en instellingen bewaren |
+| `js/schermen/` | Eén bestand per scherm |
+| `js/account/` | Inloggen, koppelen, uitslagen versturen en ophalen, QR-code. `gedeeld.js` gebruikt de server ook |
+| `js/onderdelen/` | Wat schermen delen: knoppen, vensters, dartbord, iconen, animaties, geluid, installeren |
+| `js/spel/` | Maten van het bord, spelregels, uitgooiroutes en computertegenstander |
+| `js/herkenning/` | Camera, ring, bord zoeken, pijlen volgen, netwerken en demo-bord |
+| `sw.js` | Offline werken en updates |
+| `stem/` | De fragmenten van de Engelse caller |
+| `img/`, `icons/`, `fonts/` | Dartbord, vilt en stralen, app-iconen en lettertype |
+
+Lettertype: Archivo, SIL Open Font License (`app/fonts/OFL.txt`).
+
+## Proberen en online zetten
+
+Lokaal: `npx serve app`. Accounts werken dan niet, dus kies **Speel nu zonder account**.
+
+Elke `git push` op `main` zet de nieuwe versie online via Cloudflare Pages. Build command leeg, output directory `app`. Verhoog bij elke wijziging `VERSIE` in `app/sw.js`, anders blijft de oude versie op de telefoon staan. De camera werkt alleen via https of `localhost`.
+
+## Accounts en uitslagen delen
+
+Je logt in met een passkey (vingerafdruk of schermvergrendeling). Nodig iemand één keer uit met een QR-code of link. Na elk potje krijgt iedereen die meespeelde en gekoppeld is de uitslag vanzelf. Zonder internet wacht de uitslag op het toestel.
+
+### Online spelen
+
+Zet op Start een vriend met een groene stip aan, kies **Online** en daag hem uit. Hij moet Tops open hebben. Jullie gooien allebei op je eigen bord en zien elkaars pijlen na ongeveer een seconde. Valt het internet weg, dan gaan je pijlen mee zodra het terug is. Een potje kost ongeveer 70 verzoeken per minuut; gratis mag Cloudflare er 100.000 per dag doen, dus samen zo’n 24 uur spelen per dag.
+
+### De server
+
+- De server is een Cloudflare Pages Function (`functions/api/`) met een D1-database (`server/schema.sql`). Binding: `DB`.
+- Op de server staan namen, passkeys (alleen het openbare deel), koppelingen, uitslagen, wanneer je het laatst online was en lopende online potjes. Alleen gekoppelde vrienden zien of je online bent. Geen e-mailadressen, wachtwoorden of camerabeeld.
+- Een passkey hoort bij het webadres. Na een ander adres moet iedereen een nieuw account maken.
+
+Opnieuw beginnen in Cloudflare: maak een D1-database `tops`, voer daarin `server/schema.sql` uit en koppel hem aan het Pages-project onder **Settings > Bindings**, met naam `DB`.
+
+Lokaal proberen met Wrangler, op `http://localhost:8788` (niet op `127.0.0.1`, daar werken passkeys niet):
+
+```
+npx wrangler pages dev app --d1 DB=tops
+```
+
+Voer eerst `server/schema.sql` uit op de lokale database.
+
+## De stem van de caller
+
+De Engelse caller speelt opgenomen fragmenten af uit `app/stem/caller.bin`. Zonder dat bestand leest de telefoon de tekst zelf voor. De fragmenten maak je één keer met ElevenLabs, met de stem `Tops caller`:
+
+```
+node training/stem-maken.mjs proef
+node training/stem-maken.mjs alles
+```
+
+- Het script vraagt om een API-sleutel (met toegang tot Text to Speech en Voices) en bewaart hem niet. Zet de sleutel nooit in deze map.
+- Gratis gemaakte fragmenten mag je niet commercieel gebruiken; de app zet er dan `elevenlabs.io` bij. Neem voor commercieel gebruik eerst een betaald abonnement en draai `node training/stem-maken.mjs alles betaald`. Dat maakt alles opnieuw.
+- Klinkt er een niet goed, maak hem dan opnieuw: `node training/stem-maken.mjs opnieuw r26`.
+
+## Camera neerzetten
+
+- Zet de telefoon op een statief naast de werplijn, met de achtercamera naar het bord en het scherm naar jou.
+- Kijk 30 tot 60 graden schuin op het bord. Recht ervoor ziet de camera de punten van de pijlen niet.
+- Zorg dat het hele bord in beeld is en het grootste deel van de hoogte vult.
+- Licht rondom het bord werkt beter dan een enkele spot, want die geeft harde schaduwen.
+
+## De ring met camera
+
+De ring is een ESP32 om het bord. Tops haalt zijn beeld op via je eigen wifi; er gaat niets naar internet. Verbinden kan bij **Instellingen > Ring**, daarna kies je **Tellen > Ring**. Het standaardadres is `http://tops-ring.local`; een ip-adres mag ook. De app op https heeft daarvoor Chrome 142 of nieuwer nodig, die om toestemming vraagt.
+
+De ring moet dit kunnen:
+
+| Adres | Antwoord |
+| --- | --- |
+| `GET /status` | JSON: `naam`, `versie`, `breedte` en `hoogte` van het beeld |
+| `GET /foto.jpg` | Het nieuwste beeld, als JPEG. Wacht tot er een nieuw beeld is |
+| `GET /stroom` | Doorlopend beeld (MJPEG), om in een browser te kijken. Tops gebruikt dit niet |
+
+Elk antwoord krijgt `Access-Control-Allow-Origin` met het adres van Tops of `localhost`, en geen ander.
+
+### Proberen zonder ESP32
+
+Met de foto's uit `training/fotos/`:
+
+```
+node training/nep-ring.mjs
+npx serve app
+```
+
+Open Tops op `localhost` en vul bij Ring `localhost:8090` in. Op `http://localhost:8090` gooi je pijlen en zet je de wifi uit en aan. Op deze foto's telt Tops een T12 te veel; dat is de herkenning (zie `training/METINGEN.md`), niet de verbinding.
+
+### Proberen met een gewone ESP32
+
+`esp32/ring-test/` maakt van een ESP32 zonder camera (WROOM-32) alvast de ring. Hij stuurt getekende beelden van een bord; elke druk op BOOT is een pijl (T20, T19, D16, daarna een leeg bord).
+
+1. Vul je wifi in in `geheim.h` (kopie van `geheim.voorbeeld.h`, komt niet op GitHub). Het moet 2,4 GHz zijn.
+2. Open `ring-test.ino` in de Arduino IDE, kies **ESP32 Dev Module** en upload. De seriële monitor (115200) toont het adres.
+3. Vul dat adres in Tops in bij **Instellingen > Ring**.
+
+Dit is op 28 december 2026 op een echte ESP32 getest.
+
+### Later: de echte camera
+
+- Een ESP32-S3 met OV5640 en een lens van 120 graden, recht boven de 20: ongeveer 31 cm boven de bull, 31 cm voor het bord, 45 graden naar beneden.
+- Beeld van 2048 x 1536 als JPEG, met PSRAM. Op 1600 x 1200 begon de herkenning te twijfelen.
+- Zet belichting en witbalans vast zodra het beeld goed is. Zet de pinnen in een apart bestand.
+- `lens.js` trekt bol beeld recht, maar dat is nog niet met een echte lens getest.
+- Op de proeffoto’s telt Tops nog een T12 te veel (zie `training/METINGEN.md`).
+
+## Hoe de herkenning werkt
+
+1. `calibrate` zoekt het bord aan het rood/groene patroon van de ringen, ook als het deels buiten beeld valt. Daarna meet `verfijn` (`bord-stand.js`) alle kruisingen van draden en ringen, gooit uitschieters weg en bepaalt stand, brandpunt, bolling van de lens en de ringmaten van dit bord. `lens.js` trekt een bol beeld recht met een vaste tabel.
+2. `Tracker` wacht tot het beeld stil is, zet het recht op het lege bord en corrigeert het licht per plek. De drempel volgt de ruis van de camera; er valt niets in te stellen.
+3. Een neuraal netwerk (de zoeker, 62.000 getallen) kijkt naar het hele bord, nu en net voor de worp, en wijst aan waar nieuwe pijlen zitten.
+4. Een tweede netwerk (de punt, 49.000 getallen) kijkt van dichtbij, legt de punt vast en schat hoe zeker het vak is.
+5. Per pijl houdt `Tracker` bij of hij er nog in zit. Zijn ze er allemaal uit, dan is de beurt voorbij, ook als er nog iemand voor het bord staat.
+
+Het rekenwerk is in stukjes geknipt, zodat animaties op een tragere telefoon doorlopen.
+
+### Trainen en meten
+
+De netwerken zijn getraind op bijna 45.000 nagespeelde beelden van 1.500 borden, met steeds andere borden, pijlen, hoeken, licht, schaduw, ruis en mensen voor het bord. Een deel gebruikte een bordfoto die er niet meer in zit; nieuwe beelden gebruiken het eigen bord. Er zijn geen beelden van echte worpen gebruikt.
+
+| Bestand | Wat het doet |
+| --- | --- |
+| `training/wereld.js` | Nagemaakte borden, pijlen en beurten |
+| `training/bord-tekenen.js` | Tekent het eigen dartbord, voor de app (`app/img/dartbord.webp`) en voor de oefenbeelden |
+| `training/beelden.js` | Oefenbeelden maken |
+| `training/trainen.js` | Trainen op de videokaart (WebGPU in Chrome) |
+| `training/meten.js` | Hele beurten naspelen en fouten tellen |
+| `training/dartscribe.js` | Echte worpen uit dartscribe: oefenbeelden maken en meten |
+| `training/meten-fotos.js` | Meten op echte foto's: bord vinden en pijlen tellen |
+| `training/METINGEN.md` | De gemeten standen, van oud naar nieuw |
+| `training/stem-maken.mjs` | De stem van de caller ophalen bij ElevenLabs |
+| `training/nep-ring.mjs` | Doet zich op de computer voor als de ring |
+| `training/start.cjs` | Alles starten; de opdrachten staan bovenin |
+
+#### Modellen en datasets van anderen
+
+Nagekeken op 28 december 2026.
+
+| Bron | Licentie | Gebruikt |
+| --- | --- | --- |
+| [dartscribe](https://huggingface.co/datasets/geforcefan/dartscribe), echte worpen van Ercan Akyürek | CC BY-SA 4.0 | Ja, voor trainen en meten. De foto's zelf staan niet in deze repo |
+| [cyclefive/dart-tip](https://huggingface.co/cyclefive/dart-tip) | AGPL-3.0 (Ultralytics YOLO) | Nee |
+| [bnww/dart-sense](https://github.com/bnww/dart-sense) (YOLOv8) | Alleen niet-commercieel, niet verspreiden | Nee |
+| [Der-Penz/Scored](https://github.com/Der-Penz/Scored) | Geen licentie gevonden | Nee |
+| [wmcnally/deep-darts](https://github.com/wmcnally/deep-darts), code en dataset | Geen licentie gevonden | Nee |
+| [Dart Tip Detection](https://universe.roboflow.com/dartsdetector/dart-tip-detection-6d3mw) op Roboflow | CC BY 4.0 volgens een zoekresultaat | Nee: losse foto's, geen beeld van voor de worp |
+| RTMPose en RF-DETR Keypoint | Apache 2.0 | Nee, zie `training/METINGEN.md` |
+
+De echte foto's staan in `training/fotos/`. Die map staat niet in git, want er staat een kamer op. Gebruik ze alleen om te meten, nooit om op te trainen.
+
+De herkenning draait op het toestel. Er gaat geen beeld naar een server.
