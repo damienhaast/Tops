@@ -1,6 +1,6 @@
 // Bouwstenen die alle schermen delen: elementen zoeken, meldingen, vensters, kop, rijen en keuzeknoppen.
 import { save, set } from '../opslag.js';
-import { plek, schuif, vanaf } from './beweging.js';
+import { keerTerug, plek, schuif, vanaf } from './beweging.js';
 import { icon } from './logo-iconen.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -24,18 +24,20 @@ let toastT;
 export function toast(text, act, fn) {
   const t = $('#toast');
   t.innerHTML = `<span>${esc(text)}</span>${act ? `<button id="toast-act">${esc(act)}</button>` : ''}`;
-  t.style.display = 'flex';
+  if (t.classList.contains('open')) vanaf(t, { opacity: 0.5, scale: 0.96 }, 220);
+  t.classList.add('open');
   if (act)
     $('#toast-act').onclick = () => {
-      t.style.display = 'none';
+      t.classList.remove('open');
       fn();
     };
   clearTimeout(toastT);
-  toastT = setTimeout(() => (t.style.display = 'none'), act ? 12000 : 3200);
+  toastT = setTimeout(() => t.classList.remove('open'), act ? 12000 : 3200);
 }
 export function dialog(html, wire) {
   sheet.innerHTML = `<div class="in">${html}</div>`;
-  if (!sheet.open) sheet.showModal();
+  if (sheet.open) vanaf(sheet.firstElementChild, { opacity: 0, translate: '0 10px' }, 240);
+  else sheet.showModal();
   for (const knop of $$('[data-close]', sheet)) knop.onclick = () => sheet.close();
   wire?.(sheet);
 }
@@ -46,7 +48,7 @@ sheet.addEventListener('click', e => {
 export const header = (title, back) => {
   queueMicrotask(() => {
     const b = $('#back');
-    if (b) b.onclick = back;
+    if (b) b.onclick = () => keerTerug(back);
   });
   return `<header class="top"><button class="icon" id="back" aria-label="Terug">${icon('back')}</button><h1>${title}</h1></header>`;
 };

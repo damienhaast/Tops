@@ -21,6 +21,7 @@ export async function opstart() {
   const a = beeld.getBoundingClientRect();
   const b = doel.getBoundingClientRect();
   doel.style.visibility = 'hidden';
+  doel.parentElement.style.animation = 'none'; // het logo vliegt er zelf al heen
   kort($('.view'), 'in', 1100);
   beweeg(vlak, [{ backgroundColor: 'transparent' }], 350, { fill: 'forwards' });
   const vlucht = beweeg(

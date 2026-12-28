@@ -4,6 +4,7 @@ import { label } from '../spel/bord.js';
 import { avg3, compute } from '../spel/regels.js';
 import { vanWorpen } from '../account/gedeeld.js';
 import { $, $$, esc, komma } from '../onderdelen/scherm.js';
+import { vanaf } from '../onderdelen/beweging.js';
 
 const UITGOOIBAAR = 170; // vanaf hier kun je uitgooien; daarboven gooi je alleen punten
 
@@ -179,6 +180,15 @@ export function toonCijfers(vak, g) {
     $('.legcijfers', vak).innerHTML = (leg ? legRegel(g, leg) : '') + tabel(g, leg);
     for (const k of $$('.legkeuze button', vak)) k.setAttribute('aria-pressed', +k.dataset.leg === i);
   };
-  for (const k of $$('.legkeuze button', vak)) k.onclick = () => kies(+k.dataset.leg);
+  let nu = -1;
+  for (const k of $$('.legkeuze button', vak)) {
+    k.onclick = () => {
+      const i = +k.dataset.leg;
+      if (i === nu) return;
+      kies(i);
+      vanaf($('.legcijfers', vak), { opacity: 0, translate: `${i > nu ? 24 : -24}px 0` }, 300);
+      nu = i;
+    };
+  }
   kies(-1);
 }

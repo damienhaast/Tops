@@ -2,8 +2,8 @@
 import { db, save, set, wisAlles, zetTerug } from '../opslag.js';
 import { logUit } from '../account/account.js';
 import { Cam } from '../herkenning/camera.js';
-import { $, app, bar, bijFormaat, dialog, esc, header, onSeg, rij, seg, theme, toast } from '../onderdelen/scherm.js';
-import { kort } from '../onderdelen/beweging.js';
+import { $, app, bar, bijFormaat, dialog, esc, header, onSeg, seg, theme, toast } from '../onderdelen/scherm.js';
+import { kort, vloei } from '../onderdelen/beweging.js';
 import { laadCaller } from '../onderdelen/caller.js';
 import { GELUID, klank, stil, zeg } from '../onderdelen/geluid.js';
 import { installed, wireInstall } from '../onderdelen/installeren.js';
@@ -21,48 +21,58 @@ const WEERGAVEN = [
   ['dark', 'Donker'],
 ];
 
-/** Een rij die een ander scherm of venster opent. */
-const doorRij = (kenmerk, naam, uitleg) =>
-  `<button class="row" ${kenmerk}><span>${naam}<small>${uitleg}</small></span>${icon('chev')}</button>`;
-/** Een rij die je aan of uit zet. De hele rij is het label. */
-const schakelRij = (id, naam, uitleg) =>
-  `<label class="row"><span>${naam}<small>${uitleg}</small></span>
-    <input type="checkbox" class="switch" role="switch" id="${id}" ${set[id] ? 'checked' : ''}></label>`;
+export const VERSIE = 3; // het nummer dat je onderaan ziet; dat in sw.js staat hier los van
 
-/** Rijen die bij elkaar horen, met een kopje erboven. */
-const groep = (naam, ...rijen) =>
-  `<section><h2>${naam}</h2><div class="vlak">${rijen.join('')}</div></section>`;
+/** Een tegel die een ander scherm of venster opent. */
+const deurTegel = (kenmerk, plaatje, naam, uitleg) =>
+  `<button class="tegel" ${kenmerk}>${icon(plaatje)}<span>${naam}<small>${uitleg}</small></span></button>`;
+/** Een tegel die je aan of uit zet. De hele tegel is het label. */
+const schakelTegel = (id, naam, uitleg) =>
+  `<label class="tegel"><input type="checkbox" class="switch" role="switch" id="${id}" ${set[id] ? 'checked' : ''}>
+    <span>${naam}<small>${uitleg}</small></span></label>`;
+/** Een brede tegel met een keuze uit drie. */
+const keuzeTegel = (id, opties, naam, onder = '') =>
+  `<div class="tegel breed"><span>${naam}${onder}</span>${seg(id, opties, set[id], naam)}</div>`;
+/** Tegels die bij elkaar horen, met een kopje erboven. */
+const groep = (naam, ...tegels) => `<section><h2>${naam}</h2><div class="tegels">${tegels.join('')}</div></section>`;
+
+/** Bovenaan: jouw account, met de eerste letter van je naam. */
+const accountHtml = () => `<button class="blok ik" id="to-acc">
+    <b class="rond">${db.account ? esc([...db.account.naam][0].toUpperCase()) : icon('spelers')}</b>
+    <span>${db.account ? esc(db.account.naam) : 'Account'}<small>${accountUitleg()}</small></span>${icon('chev')}
+  </button>`;
+const accountUitleg = () => (db.account && !db.account.uit ? 'Je account' : accountRegel());
 
 export function toonInstellingen() {
   verlaatPotje();
-  bar('start');
+  bar();
   bijFormaat(null);
-  app.innerHTML = `<main class="view inst">
-    <div class="field vilt kop"><div class="stralen"></div>${header('Instellingen', toonStart)}</div>
+  app.innerHTML = `<main class="view inst">${header('Instellingen', toonStart)}
     <div class="scroll"><div class="pad">
+      ${accountHtml()}
       ${groep(
-        'Jij',
-        doorRij('id="to-acc"', 'Account', accountRegel()),
-        doorRij('id="to-spelers"', 'Spelers', 'Aanpassen of verwijderen'),
+        'Spelen',
+        deurTegel('id="to-spelers"', 'spelers', 'Spelers', 'Naam en kleur'),
+        schakelTegel('auto', 'Automatisch door', 'Na drie pijlen'),
       )}
       ${groep(
-        'Tellen',
-        doorRij('id="c-ring"', 'Tops Halo', set.ringBekend ? 'Beeld en verbinding' : 'Ring met camera om je bord'),
-        doorRij('id="c-cal"', 'Bord uitlijnen', db.calib.camera ? 'Bord is ingesteld' : 'Voor tellen met de camera'),
-        schakelRij('auto', 'Automatisch door', 'Na drie pijlen naar de volgende'),
+        'Camera',
+        deurTegel('id="c-ring"', 'ring', 'Tops Halo', set.ringBekend ? 'Beeld en verbinding' : 'Ring om je bord'),
+        deurTegel('id="c-cal"', 'cam', 'Bord uitlijnen', db.calib.camera ? 'Bord is ingesteld' : 'Camera van je telefoon'),
       )}
       ${groep(
         'Geluid en scherm',
-        `<div class="row onder-elkaar"><span>Geluid<small id="stem" hidden></small></span>${seg('geluid', GELUID, set.geluid, 'Geluid')}</div>`,
-        schakelRij('vibrate', 'Trillen', 'Als een pijl is geteld'),
-        rij('Weergave', seg('theme', WEERGAVEN, set.theme, 'Weergave')),
-        schakelRij('awake', 'Scherm aan houden', 'Tijdens een potje'),
+        keuzeTegel('geluid', GELUID, 'Geluid', '<small id="stem" hidden></small>'),
+        keuzeTegel('theme', WEERGAVEN, 'Weergave'),
+        schakelTegel('vibrate', 'Trillen', 'Als een pijl is geteld'),
+        schakelTegel('awake', 'Scherm aan', 'Tijdens een potje'),
       )}
       ${groep(
         'App',
-        doorRij('id="d-open"', 'Gegevens', 'Kopie bewaren of alles wissen'),
-        installed() ? '' : doorRij('data-install', 'Installeren', 'Zet Tops op je beginscherm'),
+        deurTegel('id="d-open"', 'gegevens', 'Gegevens', 'Bewaren of wissen'),
+        installed() ? '' : deurTegel('data-install', 'installeer', 'Installeren', 'Op je beginscherm'),
       )}
+      <p class="versie">Tops versie ${VERSIE}</p>
     </div></div>
   </main>`;
   kort($('.inst'), 'in');
@@ -95,8 +105,10 @@ export function toonInstellingen() {
   onSeg('theme', weergave => {
     set.theme = weergave;
     save();
-    theme();
-    bar('start');
+    vloei(() => {
+      theme();
+      bar();
+    });
   });
   $('#d-open').onclick = toonGegevens;
   wireInstall();

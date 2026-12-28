@@ -5,6 +5,7 @@ import { ANCHORS, apply, solveH } from '../herkenning/geometrie.js';
 import { rotatePts } from '../herkenning/bord-zoeken.js';
 import { Cam } from '../herkenning/camera.js';
 import { $, app, bar, bijFormaat, esc, header, komma, toast } from '../onderdelen/scherm.js';
+import { kort } from '../onderdelen/beweging.js';
 import { klank } from '../onderdelen/geluid.js';
 import { icon } from '../onderdelen/logo-iconen.js';
 import { GEEN_BEELD, bronVan, toonRing } from './ring.js';
@@ -65,6 +66,7 @@ export async function toonCamera(kind, back, ready) {
       <div class="knoppen" id="tools"></div>
     </footer>
   </main>`;
+  kort($('.cam'), 'in');
   const stage = $('#stage');
   const msg = $('#msg');
   const tools = $('#tools');

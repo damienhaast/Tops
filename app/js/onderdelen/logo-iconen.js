@@ -29,6 +29,9 @@ const ICONEN = {
   // Tops Halo van voren. De lijnen in het vierkant maken de camera dicht.
   ring: 'M12 21.5a7.5 7.5 0 100-15 7.5 7.5 0 000 15zM10 2h4a1 1 0 011 1v5.5a1 1 0 01-1 1h-4a1 1 0 01-1-1V3a1 1 0 011-1zM10.6 3.6h2.8v4.3h-2.8zM12 3.6v4.3',
   robot: 'M6 9h12v10H6zM12 9V5M9.5 13.5v1M14.5 13.5v1M3 13v3M21 13v3',
+  spelers: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M15.5 4.3a3.5 3.5 0 010 6.4M18 14.2a6.5 6.5 0 013.5 5.8',
+  gegevens: 'M4 5h16v5H4zM4 14h16v5H4zM7.5 7.5v0M7.5 16.5v0',
+  installeer: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14',
   trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13',
 };
 export const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONEN[n]}"/></svg>`;

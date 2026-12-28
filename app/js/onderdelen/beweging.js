@@ -6,10 +6,21 @@ export const beweeg = (el, frames, duration = 300, o = {}) =>
   el && !rustig.matches ? el.animate(frames, { duration, easing: UIT, ...o }) : null;
 /** Beweegt van `begin` naar hoe het element er gewoon uitziet. */
 export const vanaf = (el, begin, duration, o) => beweeg(el, [begin, {}], duration, o);
+let teruggaan = false;
+/** Wat `doe` laat zien komt van links binnen, want je gaat terug. */
+export function keerTerug(doe) {
+  teruggaan = true;
+  try {
+    doe();
+  } finally {
+    teruggaan = false;
+  }
+}
 /** Zet een klasse even aan, zodat een later hertekend stuk niet opnieuw beweegt. */
 export function kort(el, cls, ms = 900) {
   if (!el) return;
   clearTimeout(el._k);
+  if (cls === 'in') el.toggleAttribute('data-terug', teruggaan);
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
@@ -22,16 +33,20 @@ export function schuif(van, b, pseudoElement = '::before') {
   if (!van || !n || van.l === n.l) return;
   vanaf(b, { left: `${van.l - n.l}px`, width: `${van.w}px` }, 280, { pseudoElement });
 }
-/** Laat een score naar de nieuwe stand lopen. */
-export function tel(el, van, naar) {
+/** Laat een getal naar de nieuwe stand lopen. `toon` maakt er tekst van. */
+export function tel(el, van, naar, toon = Math.round, ms = 450) {
   if (rustig.matches || !el) return;
   const t0 = performance.now();
-  const ms = 450;
   const stap = t => {
     const k = Math.min(1, Math.max(0, (t - t0) / ms));
-    el.textContent = Math.round(van + (naar - van) * (1 - (1 - k) ** 3));
+    el.textContent = toon(van + (naar - van) * (1 - (1 - k) ** 3));
     if (k < 1 && el.isConnected) requestAnimationFrame(stap);
   };
-  el.textContent = van;
+  el.textContent = toon(van);
   requestAnimationFrame(stap);
+}
+/** Laat het hele scherm zacht overvloeien, bijvoorbeeld van donker naar licht. */
+export function vloei(verander) {
+  if (rustig.matches || !document.startViewTransition) verander();
+  else document.startViewTransition(verander);
 }

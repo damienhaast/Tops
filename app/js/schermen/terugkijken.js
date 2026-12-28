@@ -23,7 +23,7 @@ function kopHtml(g) {
 export function toonTerugkijken(g, terug) {
   bar();
   bijFormaat(null);
-  app.innerHTML = `<main class="view stats terugkijken">${header(modeLabel(g), terug)}
+  app.innerHTML = `<main class="view terugkijken">${header(modeLabel(g), terug)}
     <div class="scroll"><div class="pad">
       ${kopHtml(g)}
       <section id="cijfers" aria-label="Cijfers"></section>
@@ -31,7 +31,7 @@ export function toonTerugkijken(g, terug) {
     </div></div>
   </main>`;
   toonCijfers($('#cijfers'), g);
-  kort($('.stats'), 'in', 1400);
+  kort($('.terugkijken'), 'in', 1400);
   $('#g-del').onclick = () => vraagVerwijderen(g, terug);
 }
 

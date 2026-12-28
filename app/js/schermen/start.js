@@ -2,7 +2,7 @@
 import { db, save } from '../opslag.js';
 import { MODES, botGemiddelde } from '../spel/regels.js';
 import { $, $$, app, bar, bijFormaat, dialog, esc } from '../onderdelen/scherm.js';
-import { VEER, kort, plek, schuif, vanaf } from '../onderdelen/beweging.js';
+import { VEER, kort, plek, schuif, vanaf, rustig } from '../onderdelen/beweging.js';
 import { carrousel } from '../onderdelen/carrousel.js';
 import { icon, logo } from '../onderdelen/logo-iconen.js';
 import { isEigen, isIk, isVriend, toonNaam } from '../account/account.js';
@@ -88,7 +88,7 @@ function toonSpel() {
   for (const knop of $$('button', namen)) knop.setAttribute('aria-pressed', knop.dataset.m === mode);
   const gekozen = $('[aria-pressed=true]', namen);
   const midden = gekozen.offsetLeft - namen.clientWidth / 2 + gekozen.offsetWidth / 2;
-  namen.scrollTo({ left: midden, behavior: 'smooth' });
+  namen.scrollTo({ left: midden, behavior: rustig.matches ? 'auto' : 'smooth' });
   schuif(van, gekozen);
   toonMeedoen();
 }

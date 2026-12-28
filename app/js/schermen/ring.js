@@ -2,7 +2,7 @@
 import { db, save, set } from '../opslag.js';
 import { RingCamera, ringAdres, zoekRing } from '../herkenning/ring.js';
 import { $, app, bar, bijFormaat, esc, header } from '../onderdelen/scherm.js';
-import { kort } from '../onderdelen/beweging.js';
+import { kort, vanaf } from '../onderdelen/beweging.js';
 import { icon } from '../onderdelen/logo-iconen.js';
 import { verlaatPotje } from './potje.js';
 
@@ -99,7 +99,9 @@ export function toonRing(terug) {
     const open = $('#r-form').hidden;
     $('#r-form').hidden = !open;
     $('#r-adres').setAttribute('aria-expanded', open);
-    if (open) $('#r-form').scrollIntoView({ block: 'nearest' });
+    if (!open) return;
+    vanaf($('#r-form'), { opacity: 0, translate: '0 -10px' }, 240);
+    $('#r-form').scrollIntoView({ block: 'nearest' });
   };
   $('#r-los').onclick = () => koppelLos(terug);
   $('#r-kijk').onclick = () => zetKijken(!kijkt());
@@ -182,11 +184,13 @@ async function kijkMee(pagina) {
     canvas.setAttribute('aria-label', 'Wat de camera van Tops Halo ziet');
     plek.classList.add('kijkt');
     plek.append(canvas);
+    vanaf(canvas, { opacity: 0, scale: 0.94 }, 320);
     while (bezig() && !camera.los) await wacht(100);
     if (bezig()) throw Error(GEEN_BEELD);
   } finally {
     camera.sluit();
     canvas.remove();
     plek.classList.remove('kijkt');
+    vanaf($('img', plek), { opacity: 0, scale: 0.94 }, 320);
   }
 }

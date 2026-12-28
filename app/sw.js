@@ -1,5 +1,5 @@
 // Zet alle bestanden klaar zodat Tops zonder internet werkt. Verhoog VERSIE bij elke aanpassing.
-const VERSIE = 'tops-5';
+const VERSIE = 'tops-6';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'fonts/archivo.woff2', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'img/vilt.png', 'img/dartbord.webp', 'img/stralen.svg', 'img/ring.webp',
   'js/app.js', 'js/opslag.js', 'js/account/account.js', 'js/account/gedeeld.js', 'js/account/online.js', 'js/account/qr.js',
   'js/schermen/start.js', 'js/schermen/account.js', 'js/schermen/spelregels.js', 'js/schermen/spelers.js', 'js/schermen/potje.js', 'js/schermen/potje-beeld.js', 'js/schermen/ring.js', 'js/schermen/uitdagen.js', 'js/schermen/uitslag.js', 'js/schermen/terugkijken.js', 'js/schermen/cijfers.js', 'js/schermen/statistieken.js', 'js/schermen/instellingen.js', 'js/schermen/camera-instellen.js',
