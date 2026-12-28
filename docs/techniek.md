@@ -80,9 +80,9 @@ node training/stem-maken.mjs alles
 - Zorg dat het hele bord in beeld is en het grootste deel van de hoogte vult.
 - Licht rondom het bord werkt beter dan een enkele spot, want die geeft harde schaduwen.
 
-## De ring met camera
+## Tops Halo: de ring met camera
 
-De ring is een ESP32 om het bord. Tops haalt zijn beeld op via je eigen wifi; er gaat niets naar internet. Verbinden kan bij **Instellingen > Ring**, daarna kies je **Tellen > Ring**. Het standaardadres is `http://tops-ring.local`; een ip-adres mag ook. De app op https heeft daarvoor Chrome 142 of nieuwer nodig, die om toestemming vraagt.
+In de app heet de ring Tops Halo; in de code heet hij `ring`. De ring is een ESP32 om het bord. Tops haalt zijn beeld op via je eigen wifi; er gaat niets naar internet. Verbinden kan bij **Instellingen > Tops Halo**; daarna staat **Tellen met Halo** aan. Op die pagina zie je ook of hij verbonden is; met **Kijk mee** zie je wat de camera ziet. Het bord zoekt Tops zelf bij het begin van een potje; lukt dat niet, dan komt het instelscherm. Het standaardadres is `http://tops-ring.local`; een ip-adres mag ook. De app op https heeft daarvoor Chrome 142 of nieuwer nodig, die om toestemming vraagt.
 
 De ring moet dit kunnen:
 
@@ -94,6 +94,8 @@ De ring moet dit kunnen:
 
 Elk antwoord krijgt `Access-Control-Allow-Origin` met het adres van Tops of `localhost`, en geen ander.
 
+Het plaatje op de pagina (`app/img/ring.webp`) komt uit het Blender-bestand van de Dartring, dat niet in deze repo staat: `blender -b "Tops dartring.blend" -P training/ring-tekenen.py`.
+
 ### Proberen zonder ESP32
 
 Met de foto's uit `training/fotos/`:
@@ -103,7 +105,7 @@ node training/nep-ring.mjs
 npx serve app
 ```
 
-Open Tops op `localhost` en vul bij Ring `localhost:8090` in. Op `http://localhost:8090` gooi je pijlen en zet je de wifi uit en aan. Op deze foto's telt Tops een T12 te veel; dat is de herkenning (zie `training/METINGEN.md`), niet de verbinding.
+Open Tops op `localhost` en vul bij Tops Halo `localhost:8090` in. Op `http://localhost:8090` gooi je pijlen en zet je de wifi uit en aan. Op deze foto's telt Tops een T12 te veel; dat is de herkenning (zie `training/METINGEN.md`), niet de verbinding.
 
 ### Proberen met een gewone ESP32
 
@@ -111,7 +113,7 @@ Open Tops op `localhost` en vul bij Ring `localhost:8090` in. Op `http://localho
 
 1. Vul je wifi in in `geheim.h` (kopie van `geheim.voorbeeld.h`, komt niet op GitHub). Het moet 2,4 GHz zijn.
 2. Open `ring-test.ino` in de Arduino IDE, kies **ESP32 Dev Module** en upload. De seriële monitor (115200) toont het adres.
-3. Vul dat adres in Tops in bij **Instellingen > Ring**.
+3. Vul dat adres in Tops in bij **Instellingen > Tops Halo**.
 
 Dit is op 28 december 2026 op een echte ESP32 getest.
 
@@ -148,6 +150,7 @@ De netwerken zijn getraind op bijna 45.000 nagespeelde beelden van 1.500 borden,
 | `training/meten-fotos.js` | Meten op echte foto's: bord vinden en pijlen tellen |
 | `training/METINGEN.md` | De gemeten standen, van oud naar nieuw |
 | `training/stem-maken.mjs` | De stem van de caller ophalen bij ElevenLabs |
+| `training/ring-tekenen.py` | Het plaatje van de ring renderen met Blender |
 | `training/nep-ring.mjs` | Doet zich op de computer voor als de ring |
 | `training/start.cjs` | Alles starten; de opdrachten staan bovenin |
 

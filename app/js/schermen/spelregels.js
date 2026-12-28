@@ -32,16 +32,16 @@ const RONDES = { shanghai: zelfde([7, 10, 20]), high: zelfde([5, 10, 20]) };
 const TELLEN = [
   ['manual', 'Zelf'],
   ['camera', 'Camera'],
-  ['ring', 'Ring'],
+  ['ring', 'Halo'],
   ['demo', 'Demo'],
 ];
 const TELLEN_UITLEG = {
   manual: 'Op het bord of cijfers',
   camera: 'Telt je pijlen vanzelf',
-  ring: 'Met de camera om je bord',
+  ring: 'Met Tops Halo om je bord',
   demo: 'Op een nagemaakt bord',
 };
-const TELLEN_KORT = { manual: 'zelf tellen', camera: 'camera telt', ring: 'ring telt', demo: 'demobord' };
+const TELLEN_KORT = { manual: 'zelf tellen', camera: 'camera telt', ring: 'Halo telt', demo: 'demobord' };
 const UITGOOIEN_KORT = { double: 'Dubbel uit', master: 'Master uit', straight: 'Vrij uit' };
 
 /** De gekozen regels van een spel in een paar woorden. */

@@ -23,6 +23,7 @@
   --bg: light-dark(#fbf6ea, #1e130b);
   --ink: light-dark(#1e130b, #f5ebd7);
   --soft: light-dark(#ecdfc6, #3e2a1a);
+  --vlak: light-dark(#f3e8d1, #2a1c11); /* rustig vlak op de achtergrond */
   --line: light-dark(#d8c6a4, #573f2b);
   --mute: light-dark(#6b5540, #c2af92);
   --aan: light-dark(#1e130b, #e6d3ab);
@@ -379,7 +380,7 @@ button.slot:active {
 .home .logo {
   flex: 1;
 }
-/* de ring om het bord: het stipje zegt of hij verbonden is. Op verzoek alleen kleur, geen vinkje of kruisje */
+/* de ring om het bord: het stipje bij het icoon zegt of hij verbonden is. Op verzoek alleen kleur, geen vinkje of kruisje */
 .ringknop {
   position: relative;
 }
@@ -1861,15 +1862,94 @@ dd {
   line-height: 20px;
   color: var(--mute);
 }
-.stats .pad {
-  padding-top: 4px;
+/* Instellingen en Statistieken: een groene kop zoals op Start, met vlakken eronder */
+.kop {
+  flex: none;
+  overflow: hidden;
 }
-.stats .row {
-  min-height: 56px;
-  padding: 0;
+.kop .stralen {
+  opacity: 0.45;
+}
+.vlak {
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--vlak);
+}
+.vlak > li > .game-row {
+  min-height: 65px;
+  padding: 10px 0;
+}
+.vlak > :last-child,
+.vlak > :last-child > .game-row {
+  border-bottom: 0;
+}
+:is(.inst, .stats) h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 2px var(--s2);
+  font-size: 16px;
+}
+:is(.inst, .stats) h2 small {
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+}
+/* de spelers: één schuivende rij tot aan de rand van het scherm */
+.stats .chips {
+  flex-wrap: nowrap;
+  padding: var(--s1) calc(var(--rr) + 16px) var(--s4) calc(var(--l) + 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .stats .chip {
+  flex: none;
   padding: 0 17px;
+  background: rgb(18 11 7/0.28);
+  color: var(--creme);
+}
+.stats .chip[aria-pressed='true'] {
+  background: var(--goud);
+  color: var(--zwart);
+}
+.stats .head {
+  margin: 0;
+  padding: 0 calc(var(--rr) + 16px) var(--s4) calc(var(--l) + 16px);
+}
+.stats .head p {
+  color: inherit;
+}
+.stats .verloop {
+  display: block;
+  width: auto;
+  margin: 0 calc(var(--rr) + 16px) 18px calc(var(--l) + 16px);
+}
+.stats .lijn {
+  --lijnkleur: var(--goud);
+}
+.vakjes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  margin-bottom: var(--s5);
+}
+.vakjes > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding: 14px 12px 10px;
+  border-radius: 14px;
+  background: var(--vlak);
+}
+.vakjes dt {
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.vakjes dd {
+  font-size: 30px;
 }
 .verloop {
   width: 100%;
@@ -1885,10 +1965,14 @@ dd {
   --lijnkleur: light-dark(#0d6b44, #e6d3ab);
 }
 .inst .pad {
-  padding-top: 4px;
+  display: grid;
+  gap: var(--s5);
+}
+.inst .seg {
+  background: var(--bg);
 }
 .inst .row {
-  min-height: 73px;
+  min-height: 65px;
   width: 100%;
   text-align: left;
 }
@@ -1951,6 +2035,22 @@ dd {
   padding: 12px 0;
 }
 
+/* weinig hoogte: de cijfers en de potjes gaan voor de lijn */
+@media (max-height: 700px) and (orientation: portrait) {
+  .stats .verloop {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .stats {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(320px, 1fr);
+  }
+  .stats .kop {
+    border-bottom: 0;
+  }
+}
+
 /* ---- Terugkijken ---- */
 .terugkijken .afloop {
   margin: 8px 0 20px;
@@ -1999,9 +2099,6 @@ dd {
 }
 h2.sec {
   margin: 23px 0 var(--s1);
-}
-.stats h2.sec ~ h2.sec {
-  margin-top: var(--s6);
 }
 h2.sec:first-child {
   margin-top: var(--s2);
@@ -2282,7 +2379,7 @@ dialog .in {
 .spelers.in .pad > *,
 .spelers.in .pad > ul > *,
 .stats.in .pad > *,
-.stats.in .pad > :is(ul, dl) > *,
+.stats.in .pad > ul > *,
 .inst.in .pad > * {
   animation-name: opzij;
 }
@@ -2430,6 +2527,117 @@ dialog[open]::backdrop {
   position: static;
   width: 24px;
   height: 24px;
+}
+/* ---- Ring ---- */
+/* een lege pagina met de render, en de instellingen als vlak ervoor */
+.ringpagina > .scroll {
+  display: flex;
+  flex-direction: column;
+}
+.ringpagina [hidden] {
+  display: none;
+}
+.ringpagina .beeld {
+  flex: 1 0 300px;
+  height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 0 16px;
+}
+.ringpagina .beeld > * {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+.ringpagina .beeld img {
+  height: 100%;
+  max-width: 78%;
+  max-height: 84%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 18px rgb(18 11 7/0.35));
+}
+.ringpagina .kijkt img {
+  display: none;
+}
+.ringpagina .kijkt {
+  padding-bottom: 48px;
+}
+.ringpagina canvas {
+  border-radius: var(--r);
+}
+.ringpagina .paneel {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: min(100% - 32px, 648px);
+  margin: -36px auto var(--s2);
+  padding: var(--s4) var(--s4) var(--s2);
+  border-radius: 16px;
+  background: var(--soft);
+}
+.ringstand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-bottom: var(--s2);
+  font-size: 18px;
+  font-weight: 700;
+}
+.ringstand::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mute);
+}
+.ringstand[data-stand='er']::before {
+  background: var(--online);
+}
+.ringstand[data-stand='weg']::before {
+  background: #ff7a59;
+}
+.ringpagina .fout {
+  margin-bottom: var(--s2);
+}
+.ringpagina .row {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  text-align: left;
+}
+#r-adres .ic {
+  transition: rotate 0.2s;
+}
+#r-adres[aria-expanded='true'] .ic {
+  rotate: 90deg;
+}
+.ringpagina form {
+  display: grid;
+  gap: var(--s2);
+  padding-block: var(--s3) var(--s2);
+}
+.ringpagina form .btn.quiet {
+  background: none;
+}
+@media (min-aspect-ratio: 1/1) {
+  .ringpagina > .scroll {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(320px, 1fr);
+    align-items: center;
+  }
+  .ringpagina .beeld {
+    height: 100%;
+    padding-block: var(--s2);
+  }
+  .ringpagina .paneel {
+    width: auto;
+    max-height: 100%;
+    margin: 0 calc(var(--rr) + 16px) 0 0;
+    overflow-y: auto;
+  }
 }
 /* account */
 .fout {

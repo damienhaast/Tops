@@ -30,7 +30,7 @@
 2. Kies **Installeer** en maak een account met je vingerafdruk. Geen wachtwoord nodig.
 3. Gooi!
 
-## Binnenkort: de ring
+## Binnenkort: Tops Halo
 
 Een ring om je bord met een eigen camera, zodat je je telefoon niet meer hoeft te richten. De verbinding werkt al, de camera komt nog.
 

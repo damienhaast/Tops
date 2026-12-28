@@ -26,13 +26,13 @@ function uitleg(p) {
 const groep = (kop, spelers) => {
   if (!spelers.length) return '';
   const rij = p => `<li class="wie c${p.color}">
-    <button class="naam" data-edit="${p.id}"><span>${esc(toonNaam(p))}<small>${uitleg(p)}</small></span>${icon(p.bot != null ? 'trash' : 'chev')}</button>
+    <button class="naam" data-edit="${p.id}"><span>${esc(toonNaam(p))}<small>${uitleg(p)}</small></span>${icon('chev')}</button>
   </li>`;
   return `<h2>${kop}</h2><ul>${spelers.map(rij).join('')}</ul>`;
 };
 
 let terug; // het scherm waar je vandaan kwam
-/** Alle spelers op deze telefoon, om aan te passen. Meedoen kies je op Start. */
+/** Alle mensen op deze telefoon, om aan te passen. Meedoen en de dartbot kies je op Start. */
 export function toonSpelers(naar = terug) {
   terug = naar;
   bar();
@@ -45,7 +45,6 @@ export function toonSpelers(naar = terug) {
       ${groep('Jij', mensen.filter(isEigen))}
       ${groep('Vrienden', mensen.filter(p => p.acc && !isEigen(p)))}
       ${groep('Gasten zonder account', mensen.filter(p => !p.acc))}
-      ${groep('Computer', db.players.filter(p => p.bot != null))}
     </div></div>
     <footer class="go">
       <button class="btn quiet" id="new-p">Nieuwe gast</button>
@@ -56,8 +55,7 @@ export function toonSpelers(naar = terug) {
   if (!wasOpen) kort($('.spelers'), 'in');
   for (const naam of $$('[data-edit]')) {
     const p = db.players.find(q => q.id === naam.dataset.edit);
-    // Hoe goed de computer is, kies je op Start. Hier kan hij alleen weg.
-    naam.onclick = () => (p.bot != null ? vraagVerwijderen(p, ververs) : bewerkSpeler(p, ververs));
+    naam.onclick = () => bewerkSpeler(p, ververs);
   }
   $('#new-p').onclick = () => bewerkSpeler(null, ververs);
   $('#nodig').onclick = () => toonNodigUit(null, ververs);

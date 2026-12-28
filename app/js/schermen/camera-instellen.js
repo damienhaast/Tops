@@ -7,9 +7,9 @@ import { Cam } from '../herkenning/camera.js';
 import { $, app, bar, bijFormaat, esc, header, komma, toast } from '../onderdelen/scherm.js';
 import { klank } from '../onderdelen/geluid.js';
 import { icon } from '../onderdelen/logo-iconen.js';
-import { GEEN_BEELD, bronVan, verbindRing } from './ring.js';
+import { GEEN_BEELD, bronVan, toonRing } from './ring.js';
 
-const TITELS = { camera: 'Camera instellen', ring: 'Ring instellen', demo: 'Demo-bord' };
+const TITELS = { camera: 'Camera instellen', ring: 'Tops Halo instellen', demo: 'Demo-bord' };
 
 const vulSchuif = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min || 1));
 
@@ -60,7 +60,7 @@ export async function toonCamera(kind, back, ready) {
       <canvas class="loupe" width="264" height="264" aria-hidden="true"></canvas>
     </section>
     <footer class="foot">
-      <p id="msg" role="status">${kind === 'ring' ? 'Ring zoeken…' : 'Camera start…'}</p>
+      <p id="msg" role="status">${kind === 'ring' ? 'Halo zoeken…' : 'Camera start…'}</p>
       <div class="lens" id="lens" hidden></div>
       <div class="knoppen" id="tools"></div>
     </footer>
@@ -92,7 +92,10 @@ export async function toonCamera(kind, back, ready) {
     const anders = kind === 'ring' ? 'Verbind' : 'Demo-bord';
     tools.innerHTML = `<button class="btn quiet" id="t-hand">Zelf invoeren</button><button class="btn" id="t-anders">${anders}</button>`;
     $('#t-anders').onclick = () => {
-      if (kind === 'ring') return verbindRing(() => toonCamera('ring', back, ready));
+      if (kind === 'ring') {
+        stop();
+        return toonRing(() => toonCamera('ring', back, ready));
+      }
       set.input = 'demo';
       save();
       toonCamera('demo', back, ready);

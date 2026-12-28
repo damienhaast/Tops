@@ -26,7 +26,8 @@ const ICONEN = {
   flash: 'M13 3L5.5 13.5H11L10 21l8-11h-5.5z',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   chev: 'M9 5l7 7-7 7',
-  ring: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 17a5 5 0 100-10 5 5 0 000 10zM12 12.6a.6.6 0 100-1.2.6.6 0 000 1.2z',
+  // Tops Halo van voren. De lijnen in het vierkant maken de camera dicht.
+  ring: 'M12 21.5a7.5 7.5 0 100-15 7.5 7.5 0 000 15zM10 2h4a1 1 0 011 1v5.5a1 1 0 01-1 1h-4a1 1 0 01-1-1V3a1 1 0 011-1zM10.6 3.6h2.8v4.3h-2.8zM12 3.6v4.3',
   robot: 'M6 9h12v10H6zM12 9V5M9.5 13.5v1M14.5 13.5v1M3 13v3M21 13v3',
   trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13',
 };

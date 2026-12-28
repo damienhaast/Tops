@@ -41,13 +41,13 @@ async function reden(adres) {
   const merken = navigator.userAgentData?.brands || [];
   const chrome = +merken.find(m => m.brand === 'Chromium')?.version || 0;
   if (location.protocol === 'https:' && adres.startsWith('http:') && chrome < LOKAAL_VANAF)
-    return 'Deze browser kan niet met de ring praten. Open Tops in een nieuwe Chrome.';
+    return 'Deze browser kan niet met Tops Halo praten. Open Tops in een nieuwe Chrome.';
   for (const name of ['local-network', 'local-network-access']) {
     const recht = await navigator.permissions?.query({ name }).catch(() => null);
     if (recht?.state === 'denied')
       return 'Tops mag niet op je wifi kijken. Sta Lokaal netwerk toe bij de instellingen van deze site.';
   }
-  return 'De ring antwoordt niet. Staat hij aan en zit dit toestel op hetzelfde wifi?';
+  return 'Tops Halo antwoordt niet. Staat hij aan en zit dit toestel op hetzelfde wifi?';
 }
 
 /** Is daar een ring? Geeft zijn naam, versie en beeldmaat. */
@@ -77,7 +77,7 @@ export class RingCamera {
     try {
       await this.haal();
     } catch {
-      throw Error('De ring geeft geen beeld. Zet hem uit en weer aan.');
+      throw Error('Tops Halo geeft geen beeld. Zet hem uit en weer aan.');
     }
     this.volg();
   }

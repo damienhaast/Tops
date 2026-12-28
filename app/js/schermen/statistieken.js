@@ -28,28 +28,32 @@ export function gemiddelde(p) {
 
 export function toonStatistieken(id) {
   verlaatPotje();
-  bar();
+  bar('start');
   bijFormaat(null);
   const mensen = db.players.filter(p => p.bot == null);
   const speler = mensen.find(p => p.id === id) || mensen[0];
   const potjes = speler ? db.games.filter(g => g.players.some(p => p.id === speler.id)) : [];
-  const keuze = p => {
-    const aan = p === speler;
-    return `<button class="chip ${aan ? `c${p.color}` : ''}" data-p="${p.id}" aria-pressed="${aan}">${esc(toonNaam(p))}</button>`;
-  };
-  app.innerHTML = `<main class="view stats">${header('Statistieken', toonStart)}
-    <div class="scroll"><div class="pad">
+  const cijfers = speler ? x01Cijfers(speler.id) : [];
+  const keuze = p =>
+    `<button class="chip" data-p="${p.id}" aria-pressed="${p === speler}">${esc(toonNaam(p))}</button>`;
+  app.innerHTML = `<main class="view stats">
+    <div class="field vilt kop"><div class="stralen"></div>
+      ${header('Statistieken', toonStart)}
       <div class="chips" role="group" aria-label="Speler">${mensen.map(keuze).join('')}</div>
-      ${speler ? overzicht(speler, potjes) : ''}
-      <h2 class="sec">Gespeeld</h2>
+      ${cijfers.length ? kopCijfers(cijfers) : ''}
+    </div>
+    <div class="scroll"><div class="pad">
+      ${cijfers.length ? vakjes(cijfers) : ''}
+      <h2>Gespeeld${speler ? gewonnen(speler, potjes) : ''}</h2>
       ${
         potjes.length
-          ? `<ul>${potjes.slice(0, 60).map(potjeRij).join('')}</ul>`
+          ? `<ul class="vlak">${potjes.slice(0, 60).map(g => potjeRij(g, speler)).join('')}</ul>`
           : '<p class="leeg">Nog geen potjes. Speel er een, dan verschijnt de uitslag hier.</p>'
       }
     </div></div>
   </main>`;
   kort($('.stats'), 'in', 1400);
+  $('.stats .chip[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   for (const knop of $$('[data-p]')) knop.onclick = () => toonStatistieken(knop.dataset.p);
   for (const knop of $$('[data-g]')) {
     knop.onclick = () => {
@@ -59,31 +63,36 @@ export function toonStatistieken(id) {
   }
 }
 
-/** Het grote gemiddelde, de cijfers en het verloop. Leeg zolang er geen X01 is gespeeld. */
-function overzicht(speler, potjes) {
-  const cijfers = x01Cijfers(speler.id);
-  if (!cijfers.length) return '';
-  const som = naam => totaal(cijfers, naam);
-  const samen = potjes.filter(g => g.players.length > 1);
-  const gewonnen = samen.filter(g => !g.tie && g.players[g.winner].id === speler.id);
-  const uitgooi = Math.max(0, ...cijfers.map(c => c.hiOut));
-  const besteLeg = Math.min(...cijfers.map(c => c.best || Infinity));
+/** In de groene kop: het grote gemiddelde en het verloop ervan. */
+function kopCijfers(cijfers) {
   const verloop = cijfers.slice(0, 20).reverse().map(avg3);
-  const rij = (naam, waarde) => `<div class="row"><dt>${naam}</dt><dd>${waarde}</dd></div>`;
   return `<div class="head">
       <b class="num">${gemiddeldeVan(cijfers)}</b>
       <p>gemiddeld per beurt in<br>${cijfers.length} ${cijfers.length === 1 ? 'potje' : 'potjes'} X01</p>
     </div>
-    <dl>
-      ${rij('Gewonnen', `${gewonnen.length} van ${samen.length}`)}
-      ${rij('Scorend gemiddelde', scorend({ scoorPijlen: som('scoorPijlen'), scoorPunten: som('scoorPunten') }))}
-      ${rij('Eerste negen', som('f9d') ? komma((som('f9p') / som('f9d')) * 3) : '–')}
-      ${rij('Dubbels', procent(som('dblHit'), som('dblAtt')))}
-      ${rij('Hoogste uitgooi', uitgooi || '–')}
-      ${rij('Beste leg', Number.isFinite(besteLeg) ? `${besteLeg} pijlen` : '–')}
-      ${rij('180’s', som('c180'))}
-    </dl>
     ${verloop.length > 1 ? grafiek(verloop) : ''}`;
+}
+/** De andere cijfers van X01, elk in een eigen vakje. */
+function vakjes(cijfers) {
+  const som = naam => totaal(cijfers, naam);
+  const uitgooi = Math.max(0, ...cijfers.map(c => c.hiOut));
+  const besteLeg = Math.min(...cijfers.map(c => c.best || Infinity));
+  const vak = (naam, waarde) => `<div><dt>${naam}</dt><dd class="num">${waarde}</dd></div>`;
+  return `<dl class="vakjes">
+      ${vak('Scorend gem.', scorend({ scoorPijlen: som('scoorPijlen'), scoorPunten: som('scoorPunten') }))}
+      ${vak('Eerste negen', som('f9d') ? komma((som('f9p') / som('f9d')) * 3) : '–')}
+      ${vak('Dubbels', procent(som('dblHit'), som('dblAtt')))}
+      ${vak('Beste uitgooi', uitgooi || '–')}
+      ${vak('Beste leg', Number.isFinite(besteLeg) ? besteLeg : '–')}
+      ${vak('180’s', som('c180'))}
+    </dl>`;
+}
+/** Hoeveel potjes tegen iemand anders er zijn gewonnen. */
+function gewonnen(speler, potjes) {
+  const samen = potjes.filter(g => g.players.length > 1);
+  if (!samen.length) return '';
+  const winst = samen.filter(g => !g.tie && g.players[g.winner].id === speler.id);
+  return `<small>${winst.length} van ${samen.length} gewonnen</small>`;
 }
 
 function grafiek(waarden) {
@@ -94,20 +103,21 @@ function grafiek(waarden) {
   const x = i => 2 + (i * (B - 4)) / (waarden.length - 1);
   const y = v => H - 4 - ((v - laagste) / (hoogste - laagste || 1)) * (H - 8);
   const uitleg = `Gemiddelde van de laatste ${waarden.length} potjes, van ${komma(waarden[0])} naar ${komma(waarden.at(-1))}`;
-  return `<h2 class="sec">Verloop van je gemiddelde</h2>
-    <svg viewBox="0 0 ${B} ${H}" class="verloop" role="img" aria-label="${uitleg}">
-      <polyline class="lijn" pathLength="1" points="${waarden.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>
-    </svg>`;
+  return `<svg viewBox="0 0 ${B} ${H}" class="verloop" role="img" aria-label="${uitleg}">
+    <polyline class="lijn" pathLength="1" points="${waarden.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>
+  </svg>`;
 }
 
-function potjeRij(g) {
+function potjeRij(g, speler) {
   const winnaar = g.players[g.winner];
   const dag = new Date(g.at);
   const datum = dag.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
   const stand = eindstand(g);
+  const anderen = g.players.filter(p => p.id !== speler.id).map(p => esc(p.name));
+  const tegen = anderen.length ? `, tegen ${anderen.join(' en ')}` : '';
   const uitslag = g.tie ? 'Gelijk' : g.players.length > 1 ? esc(winnaar.name) : komma(avg3(winnaar.stats));
   return `<li><button class="game-row c${winnaar.color}" data-g="${g.id}">
-    <span><b>${modeLabel(g)}</b><small><time datetime="${dag.toISOString()}">${datum}</time>, ${g.players.map(p => esc(p.name)).join(' tegen ')}</small></span>
+    <span><b>${modeLabel(g)}</b><small><time datetime="${dag.toISOString()}">${datum}</time>${tegen}</small></span>
     <span class="afloop"><b>${uitslag}</b>${stand ? `<small>${stand}</small>` : ''}</span>${icon('chev')}
   </button></li>`;
 }

@@ -11,7 +11,7 @@ import { icon } from '../onderdelen/logo-iconen.js';
 import { accountRegel, toonAccount } from './account.js';
 import { toonCamera } from './camera-instellen.js';
 import { verlaatPotje } from './potje.js';
-import { verbindRing } from './ring.js';
+import { toonRing } from './ring.js';
 import { toonSpelers } from './spelers.js';
 import { toonStart } from './start.js';
 
@@ -29,23 +29,40 @@ const schakelRij = (id, naam, uitleg) =>
   `<label class="row"><span>${naam}<small>${uitleg}</small></span>
     <input type="checkbox" class="switch" role="switch" id="${id}" ${set[id] ? 'checked' : ''}></label>`;
 
+/** Rijen die bij elkaar horen, met een kopje erboven. */
+const groep = (naam, ...rijen) =>
+  `<section><h2>${naam}</h2><div class="vlak">${rijen.join('')}</div></section>`;
+
 export function toonInstellingen() {
   verlaatPotje();
-  bar();
+  bar('start');
   bijFormaat(null);
-  app.innerHTML = `<main class="view inst">${header('Instellingen', toonStart)}
+  app.innerHTML = `<main class="view inst">
+    <div class="field vilt kop"><div class="stralen"></div>${header('Instellingen', toonStart)}</div>
     <div class="scroll"><div class="pad">
-      ${doorRij('id="to-acc"', 'Account', accountRegel())}
-      ${doorRij('id="to-spelers"', 'Spelers', 'Aanpassen of verwijderen')}
-      ${doorRij('id="c-cal"', 'Bord uitlijnen', db.calib.camera ? 'Bord is ingesteld' : 'Voor tellen met de camera')}
-      ${doorRij('id="c-ring"', 'Ring', db.calib.ring ? 'Bord is ingesteld' : 'Camera om je bord verbinden')}
-      ${schakelRij('auto', 'Automatisch door', 'Na drie pijlen naar de volgende')}
-      <div class="row onder-elkaar"><span>Geluid<small id="stem" hidden></small></span>${seg('geluid', GELUID, set.geluid, 'Geluid')}</div>
-      ${schakelRij('vibrate', 'Trillen', 'Als een pijl is geteld')}
-      ${rij('Weergave', seg('theme', WEERGAVEN, set.theme, 'Weergave'))}
-      ${schakelRij('awake', 'Scherm aan houden', 'Tijdens een potje')}
-      ${doorRij('id="d-open"', 'Gegevens', 'Kopie bewaren of alles wissen')}
-      ${installed() ? '' : doorRij('data-install', 'Installeren', 'Zet Tops op je beginscherm')}
+      ${groep(
+        'Jij',
+        doorRij('id="to-acc"', 'Account', accountRegel()),
+        doorRij('id="to-spelers"', 'Spelers', 'Aanpassen of verwijderen'),
+      )}
+      ${groep(
+        'Tellen',
+        doorRij('id="c-ring"', 'Tops Halo', set.ringBekend ? 'Beeld en verbinding' : 'Ring met camera om je bord'),
+        doorRij('id="c-cal"', 'Bord uitlijnen', db.calib.camera ? 'Bord is ingesteld' : 'Voor tellen met de camera'),
+        schakelRij('auto', 'Automatisch door', 'Na drie pijlen naar de volgende'),
+      )}
+      ${groep(
+        'Geluid en scherm',
+        `<div class="row onder-elkaar"><span>Geluid<small id="stem" hidden></small></span>${seg('geluid', GELUID, set.geluid, 'Geluid')}</div>`,
+        schakelRij('vibrate', 'Trillen', 'Als een pijl is geteld'),
+        rij('Weergave', seg('theme', WEERGAVEN, set.theme, 'Weergave')),
+        schakelRij('awake', 'Scherm aan houden', 'Tijdens een potje'),
+      )}
+      ${groep(
+        'App',
+        doorRij('id="d-open"', 'Gegevens', 'Kopie bewaren of alles wissen'),
+        installed() ? '' : doorRij('data-install', 'Installeren', 'Zet Tops op je beginscherm'),
+      )}
     </div></div>
   </main>`;
   kort($('.inst'), 'in');
@@ -62,15 +79,7 @@ export function toonInstellingen() {
       toonInstellingen();
     });
   };
-  $('#c-ring').onclick = () =>
-    verbindRing(() => {
-      set.input = 'ring';
-      save();
-      toonCamera('ring', () => {
-        Cam.stop();
-        toonInstellingen();
-      });
-    });
+  $('#c-ring').onclick = () => toonRing(toonInstellingen);
   for (const naam of ['auto', 'vibrate', 'awake']) {
     $(`#${naam}`).onchange = e => {
       set[naam] = e.target.checked;
@@ -87,7 +96,7 @@ export function toonInstellingen() {
     set.theme = weergave;
     save();
     theme();
-    bar();
+    bar('start');
   });
   $('#d-open').onclick = toonGegevens;
   wireInstall();
