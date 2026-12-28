@@ -859,8 +859,15 @@ dd {
   font-weight: 400;
 }
 .cijfer > div {
-  display: flex;
-  gap: 0.25em;
+  text-align: center;
+}
+.cijfer dt {
+  font-size: 14px;
+  line-height: 16px;
+}
+.cijfer dd {
+  font-size: 18px;
+  line-height: 22px;
 }
 .cijfer :is(b, dd) {
   font-weight: 700;
@@ -868,17 +875,19 @@ dd {
 }
 .now > .cijfer {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s2);
+  grid-template-columns: 1fr 1fr minmax(72px, auto) 1fr 1fr;
   align-items: center;
-  justify-items: center;
-  height: 34px;
+  height: 42px;
   padding: 0 calc(var(--rr) + 16px) 0 calc(var(--l) + 16px);
-  font-size: 15px;
   white-space: nowrap;
 }
+/* één cijfer aan een kant krijgt de ruimte van twee */
+.now > .cijfer > div:not(.half, .beurt) {
+  grid-column: span 2;
+}
 .now .sum {
-  font-size: 32px;
+  font-size: 36px;
+  line-height: 1;
   font-weight: 800;
 }
 .now.c3,
@@ -1025,6 +1034,20 @@ dd {
 .other .cijfer b {
   color: var(--ink);
 }
+.rest:not(.many) .cijfer {
+  display: flex;
+  gap: var(--s3);
+  text-align: center;
+  line-height: 17px;
+}
+.rest:not(.many) .cijfer b {
+  display: block;
+  font-size: 16px;
+  line-height: 19px;
+}
+.rest:not(.many) .cijfer .gem {
+  min-width: 40px;
+}
 .other > b {
   font-size: 32px;
   text-align: right;
@@ -1037,12 +1060,15 @@ dd {
 .crick {
   --rij: 36px;
   display: grid;
-  grid-template-columns: minmax(84px, 2.6fr) repeat(7, minmax(0, 1fr)) minmax(44px, auto);
+  grid-template-columns: minmax(84px, var(--naam, 2.6fr)) repeat(7, minmax(0, 1fr)) minmax(44px, auto);
   align-items: center;
   padding: 4px calc(var(--rr) + 10px) 6px calc(var(--l) + 10px);
 }
 .crick.vol {
   --rij: 32px;
+}
+.crick:has(.legs) {
+  --naam: 4fr;
 }
 .crick :is(th, td) {
   height: var(--rij);
@@ -1075,6 +1101,17 @@ dd {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.crick .n .legs {
+  flex: none;
+  margin-left: auto;
+  padding-right: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.crick .kop {
+  justify-items: end;
+  padding-right: 6px;
+  font-size: 14px;
 }
 .crick .sc {
   font-size: 24px;
@@ -1559,9 +1596,27 @@ dd {
   grid-area: 2/2;
   line-height: 17px;
 }
+/* weinig ruimte: de stand gaat voor het gemiddelde */
+.many .cijfer:has(span:not(.gem)) .gem {
+  display: none;
+}
+.many .cijfer span + span {
+  margin-left: var(--s2);
+}
 .many .other > b {
   font-size: 26px;
   grid-column: 3;
+}
+@media (max-width: 700px) and (min-aspect-ratio: 1/1) {
+  .game .many .other {
+    padding-inline: 10px;
+  }
+  .many .other .cijfer {
+    font-stretch: 70%;
+  }
+  .many .other > b {
+    font-size: 22px;
+  }
 }
 /* ---- Camera instellen ---- */
 .cam {
@@ -1868,8 +1923,117 @@ dd {
   color: var(--mute);
   font-size: 14px;
 }
+.game-row .afloop {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+}
+.game-row b {
+  overflow-wrap: anywhere;
+}
 .leeg {
+  color: var(--mute);
   padding: 12px 0;
+}
+
+/* ---- Terugkijken ---- */
+.terugkijken .afloop {
+  margin: 8px 0 20px;
+  padding-left: 14px;
+  border-left: 6px solid var(--f);
+}
+.terugkijken .afloop b {
+  font-size: 20px;
+}
+.terugkijken time {
+  font-size: 14px;
+  color: var(--mute);
+}
+.terugkijken #g-del {
+  width: 100%;
+  margin-top: var(--s6);
+}
+.set {
+  display: flex;
+  justify-content: space-between;
+}
+.set span {
+  font-variant-numeric: tabular-nums;
+}
+.leg {
+  border-bottom: 1px solid var(--line);
+}
+.leg summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 60px;
+  cursor: pointer;
+  list-style: none;
+}
+.leg summary::-webkit-details-marker {
+  display: none;
+}
+.leg summary::before {
+  content: '';
+  width: 10px;
+  height: 34px;
+  border-radius: 2px;
+  background: var(--f);
+}
+.leg summary span {
+  flex: 1;
+}
+.leg summary small {
+  display: block;
+  font-size: 14px;
+  color: var(--mute);
+}
+.leg .ic {
+  rotate: 90deg;
+  transition: rotate 0.2s;
+}
+.leg[open] .ic {
+  rotate: -90deg;
+}
+/* per beurt: wat hij opleverde, de stand erna en de drie pijlen */
+.beurten {
+  padding: var(--s2) 0 var(--s3);
+  overflow-y: hidden;
+}
+.leg .beurten tr:last-child > * {
+  border-bottom: 0;
+}
+.beurten tr > :first-child {
+  width: 28px;
+  min-width: 28px;
+  color: var(--mute);
+  font-size: 14px;
+}
+.beurten thead :is(td, th) {
+  max-width: none;
+  text-align: left;
+}
+.beurten tbody td {
+  height: 54px;
+  min-width: 118px;
+  text-align: left;
+}
+.beurten td b {
+  display: inline-block;
+  min-width: 56px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.beurten td .num {
+  font-size: 24px;
+}
+.beurten td small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--mute);
 }
 h2.sec {
   margin: 23px 0 var(--s1);

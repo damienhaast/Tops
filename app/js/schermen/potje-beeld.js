@@ -84,8 +84,33 @@ function dezeBeurt({ mode, turn: T }) {
   return mode === 'clock' ? `+${T.points}` : T.points;
 }
 
-const cijferRij = ([naam, waarde]) => `<div><dt>${naam}</dt> <dd>${waarde}</dd></div>`;
-const cijfer = ([naam, waarde]) => `<span>${naam} <b>${waarde}</b></span>`;
+/** Gewonnen sets en legs van een speler. Leeg als het potje maar één leg heeft. */
+function gewonnen(S, p) {
+  const { legs = 1, sets = 1 } = S.cfg.opts;
+  const stand = [];
+  if (sets > 1) stand.push(['Sets', p.sets]);
+  if (legs > 1) stand.push(['Legs', p.legs]);
+  return stand;
+}
+
+const klas = naam => (naam ? ` class="${naam}"` : '');
+const cijferRij = ([naam, waarde], soort = '') => `<div${klas(soort)}><dt>${naam}</dt> <dd>${waarde}</dd></div>`;
+const cijfer = ([naam, waarde], soort = '') => `<span${klas(soort)}>${naam} <b>${waarde}</b></span>`;
+
+/** Links en rechts van het beurttotaal: sets en legs, en daarnaast gemiddelde en vorige beurt. */
+function cijfersHtml(S, p) {
+  const stand = gewonnen(S, p);
+  const gem = gemiddelde(S, p);
+  const vorige = ['Vorige', vorigeBeurt(S, p)];
+  const links = stand.length ? stand : [gem];
+  const rechts = stand.length ? [gem, vorige] : [vorige];
+  const kant = cijfers => cijfers.map(c => cijferRij(c, cijfers.length > 1 ? 'half' : '')).join('');
+  return `<dl class="cijfer">
+      ${kant(links)}
+      <div class="beurt"><dt class="sr">Deze beurt</dt><dd class="num sum">${dezeBeurt(S)}</dd></div>
+      ${kant(rechts)}
+    </dl>`;
+}
 
 function pijlvak(S, i, kies, nieuw) {
   const T = S.turn;
@@ -110,11 +135,7 @@ export function beurtHtml(S, { kies, nieuw, pakPijlen }) {
       <div class="big num"><span id="stand" aria-hidden="true">${score}</span><span class="sr">${naam}: ${score}</span></div>
       <div class="hint${DOELSPELLEN.includes(S.mode) ? ' groot' : ''}">${hint(S, { kiest: !!kies, pakPijlen })}</div>
     </div></div>
-    <dl class="cijfer">
-      ${cijferRij(gemiddelde(S, p))}
-      <div><dt class="sr">Deze beurt</dt><dd class="num sum">${dezeBeurt(S)}</dd></div>
-      ${cijferRij(['Vorige', vorigeBeurt(S, p)])}
-    </dl>
+    ${cijfersHtml(S, p)}
     <ol class="slots" aria-label="Pijlen van deze beurt">${[0, 1, 2].map(i => `<li>${pijlvak(S, i, kies, nieuw)}</li>`).join('')}</ol>`;
 }
 
@@ -126,33 +147,31 @@ const MERKEN = [
   '<svg viewBox="0 0 24 24"><path d="M8.2 15.8l7.6-7.6M8.2 8.2l7.6 7.6"/><circle cx="12" cy="12" r="9.5"/></svg>',
 ];
 
-function cricketStand(S, metLegs) {
+function cricketStand(S) {
+  const metLegs = S.cfg.opts.legs > 1;
   const dicht = k => S.players.every(p => p.marks[k] > 2);
   const rij = (p, i) => {
     const nu = i === S.cur ? ' nu' : '';
     return `<tr>
-      <th scope="row" class="n${nu} c${p.color}"><span>${esc(p.name)}${metLegs ? ` (${p.legs})` : ''}</span></th>
+      <th scope="row" class="n${nu} c${p.color}"><span>${esc(p.name)}</span>${metLegs ? `<b class="legs">${p.legs}<span class="sr"> legs</span></b>` : ''}</th>
       ${CRICKET.map(k => `<td class="${dicht(k) ? 'shut' : ''}${nu}" aria-label="${k}: ${p.marks[k]}">${MERKEN[p.marks[k]]}</td>`).join('')}
       <td class="sc num${nu}">${p.score}</td>
     </tr>`;
   };
   return `<table class="crick${S.players.length > 3 ? ' vol' : ''}">
-    <thead><tr><td></td>${CRICKET.map(k => `<th scope="col">${k === 25 ? 'B' : k}</th>`).join('')}<th scope="col"><span class="sr">Punten</span></th></tr></thead>
+    <thead><tr><td class="kop" aria-hidden="true">${metLegs ? 'Legs' : ''}</td>${CRICKET.map(k => `<th scope="col">${k === 25 ? 'B' : k}</th>`).join('')}<th scope="col"><span class="sr">Punten</span></th></tr></thead>
     <tbody>${S.players.map(rij).join('')}</tbody>
   </table>`;
 }
 
 /** De stand: bij cricket een tabel met iedereen, anders een lijst met wie er wacht. */
 export function standHtml(S) {
-  const { legs = 1, sets = 1 } = S.cfg.opts;
-  const metLegs = legs > 1 || sets > 1;
-  if (S.mode === 'cricket') return cricketStand(S, metLegs);
+  if (S.mode === 'cricket') return cricketStand(S);
   if (S.players.length < 2) return '';
   const wachten = [...S.players.slice(S.cur + 1), ...S.players.slice(0, S.cur)];
-  const gewonnen = p => (metLegs ? ` <small>${sets > 1 ? `${p.sets} sets, ` : ''}${p.legs} legs</small>` : '');
   const speler = p => `<li class="other c${p.color}">
-    <span>${esc(p.name)}${gewonnen(p)}</span>
-    <small class="cijfer">${cijfer(gemiddelde(S, p))}</small><b class="num">${grootCijfer(S, p)}</b>
+    <span>${esc(p.name)}</span>
+    <small class="cijfer">${gewonnen(S, p).map(c => cijfer(c)).join('')}${cijfer(gemiddelde(S, p), 'gem')}</small><b class="num">${grootCijfer(S, p)}</b>
   </li>`;
   return `<ul class="rest${S.players.length > 3 ? ' many' : ''}">${wachten.map(speler).join('')}</ul>`;
 }

@@ -1,13 +1,14 @@
 // Statistieken per speler, met de gespeelde potjes.
-import { db, save } from '../opslag.js';
+import { db } from '../opslag.js';
 import { avg3 } from '../spel/regels.js';
-import { $, $$, app, bar, bijFormaat, dialog, esc, header, komma } from '../onderdelen/scherm.js';
+import { $, $$, app, bar, bijFormaat, esc, header, komma } from '../onderdelen/scherm.js';
 import { kort } from '../onderdelen/beweging.js';
 import { icon } from '../onderdelen/logo-iconen.js';
 import { toonNaam } from '../account/account.js';
 import { verlaatPotje } from './potje.js';
 import { toonStart } from './start.js';
-import { modeLabel, procent, tabel } from './uitslag.js';
+import { toonTerugkijken } from './terugkijken.js';
+import { eindstand, modeLabel, procent } from './uitslag.js';
 
 /** De cijfers van een speler uit al zijn potjes X01, het nieuwste potje eerst. */
 const x01Cijfers = id =>
@@ -52,7 +53,7 @@ export function toonStatistieken(id) {
   for (const knop of $$('[data-g]')) {
     knop.onclick = () => {
       const potje = db.games.find(g => g.id === knop.dataset.g);
-      toonPotje(potje, () => toonStatistieken(speler.id));
+      toonTerugkijken(potje, () => toonStatistieken(speler.id));
     };
   }
 }
@@ -101,29 +102,10 @@ function potjeRij(g) {
   const winnaar = g.players[g.winner];
   const dag = new Date(g.at);
   const datum = dag.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+  const stand = eindstand(g);
   const uitslag = g.tie ? 'Gelijk' : g.players.length > 1 ? esc(winnaar.name) : komma(avg3(winnaar.stats));
   return `<li><button class="game-row c${winnaar.color}" data-g="${g.id}">
     <span><b>${modeLabel(g)}</b><small><time datetime="${dag.toISOString()}">${datum}</time>, ${g.players.map(p => esc(p.name)).join(' tegen ')}</small></span>
-    <b>${uitslag}</b>${icon('chev')}
+    <span class="afloop"><b>${uitslag}</b>${stand ? `<small>${stand}</small>` : ''}</span>${icon('chev')}
   </button></li>`;
-}
-
-function toonPotje(g, naVerwijderen) {
-  const tijd = { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' };
-  dialog(
-    `<h2 id="sheet-title">${modeLabel(g)}, ${new Date(g.at).toLocaleString('nl-NL', tijd)}</h2>
-    ${tabel(g.mode, g.players)}
-    <div class="stack">
-      <button class="btn quiet" id="g-del">${icon('trash')}Verwijder potje</button>
-      <button class="btn" data-close>Sluit</button>
-    </div>`,
-    d => {
-      $('#g-del', d).onclick = () => {
-        db.games = db.games.filter(x => x !== g);
-        save();
-        d.close();
-        naVerwijderen();
-      };
-    },
-  );
 }

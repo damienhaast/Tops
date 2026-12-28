@@ -98,6 +98,11 @@ export function compute(cfg, events) {
     winner: null,
     legWon: null,
     tie: false,
+    beurten: [], // alle gespeelde beurten, om later terug te kijken
+  };
+  const noteer = (p, T) => {
+    const { darts, points, bust, marks = 0 } = T;
+    S.beurten.push({ leg: S.leg, speler: S.players.indexOf(p), darts, points, bust, marks, score: p.score });
   };
   const startLeg = () => {
     S.players.forEach(p => {
@@ -283,6 +288,7 @@ export function compute(cfg, events) {
     }
     p.last = { darts: T.darts, points: T.points, bust: T.bust, marks: T.marks || 0 };
     commit(p, T);
+    noteer(p, T);
     if (['shanghai', 'bobs', 'high'].includes(mode)) p.done = S.round;
     let i = S.cur;
     let wrap = false;
@@ -323,6 +329,7 @@ export function compute(cfg, events) {
         const p = S.players[S.cur];
         p.last = { darts: S.turn.darts, points: S.turn.points, marks: S.turn.marks || 0 };
         commit(p, S.turn);
+        noteer(p, S.turn);
       }
     } else next();
   }

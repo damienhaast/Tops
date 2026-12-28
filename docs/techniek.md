@@ -38,7 +38,7 @@ Elke `git push` op `main` zet de nieuwe versie online via Cloudflare Pages. Buil
 
 ## Accounts en uitslagen delen
 
-Je logt in met een passkey (vingerafdruk of schermvergrendeling). Nodig iemand één keer uit met een QR-code of link. Na elk potje krijgt iedereen die meespeelde en gekoppeld is de uitslag vanzelf. Zonder internet wacht de uitslag op het toestel.
+Je logt in met een passkey (vingerafdruk of schermvergrendeling). Nodig iemand één keer uit met een QR-code of link. Na elk potje krijgt iedereen die meespeelde en gekoppeld is de uitslag vanzelf, met de worpen erbij om terug te kijken. Een potje van meer dan 1500 worpen en beurten gaat zonder de worpen. Zonder internet wacht de uitslag op het toestel.
 
 ### Online spelen
 
@@ -47,7 +47,7 @@ Zet op Start een vriend met een groene stip aan, kies **Online** en daag hem uit
 ### De server
 
 - De server is een Cloudflare Pages Function (`functions/api/`) met een D1-database (`server/schema.sql`). Binding: `DB`.
-- Op de server staan namen, passkeys (alleen het openbare deel), koppelingen, uitslagen, wanneer je het laatst online was en lopende online potjes. Alleen gekoppelde vrienden zien of je online bent. Geen e-mailadressen, wachtwoorden of camerabeeld.
+- Op de server staan namen, passkeys (alleen het openbare deel), koppelingen, uitslagen met de worpen, wanneer je het laatst online was en lopende online potjes. Alleen gekoppelde vrienden zien of je online bent. Geen e-mailadressen, wachtwoorden of camerabeeld.
 - Een passkey hoort bij het webadres. Na een ander adres moet iedereen een nieuw account maken.
 
 Opnieuw beginnen in Cloudflare: maak een D1-database `tops`, voer daarin `server/schema.sql` uit en koppel hem aan het Pages-project onder **Settings > Bindings**, met naam `DB`.

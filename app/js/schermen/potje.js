@@ -11,6 +11,7 @@ import { naamStuk, scoreStuk } from '../onderdelen/caller.js';
 import { GELUID, klank, stil, wekGeluid, wekStem, zeg } from '../onderdelen/geluid.js';
 import { icon, mark } from '../onderdelen/logo-iconen.js';
 import { deelPotje, toonNaam } from '../account/account.js';
+import { kaleWorpen } from '../account/gedeeld.js';
 import { meldNu, stopDuel, volgDuel } from '../account/online.js';
 import { toonCamera } from './camera-instellen.js';
 import { GEEN_BEELD, bronVan } from './ring.js';
@@ -165,12 +166,14 @@ function vergeetOnline() {
 /** Bewaart de uitslag, laat hem zien en stuurt hem naar wie meespeelde. Online bewaart ieder hem zelf. */
 function eindePotje() {
   if (!G) return;
-  const { S, cfg } = G;
+  const { S, cfg, events } = G;
   const { tie, winner } = S;
   const players = S.players.map(({ id, name, color, bot, score, legs, sets, stats }) => {
     return { id, name, color, bot, score, legs, sets, stats };
   });
-  const uitslag = { id: cfg.duel?.id || uid(), at: Date.now(), mode: cfg.mode, opts: cfg.opts, tie, winner, players };
+  const { mode, opts } = cfg;
+  const worpen = kaleWorpen(events);
+  const uitslag = { id: cfg.duel?.id || uid(), at: Date.now(), mode, opts, tie, winner, players, worpen };
   db.live = null;
   if (!db.games.some(g => g.id === uitslag.id)) voegPotjeToe(uitslag);
   save();
@@ -178,7 +181,7 @@ function eindePotje() {
   G.duel?.sluit();
   G = null;
   Cam.untrack();
-  toonUitslag(S, cfg);
+  toonUitslag(S, cfg, uitslag);
   if (!cfg.duel) deelPotje(uitslag);
   meldNu();
 }

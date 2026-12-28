@@ -1,7 +1,7 @@
 // Account op dit toestel: inloggen met een passkey, spelers koppelen en uitslagen versturen en ophalen.
 // Zonder account doet dit bestand niets en blijft alles op het toestel.
 import { db, save, uid, voegPotjeToe } from '../opslag.js';
-import { ACCOUNT, naamVan, naarB64, schoonPotje, vanB64 } from './gedeeld.js';
+import { ACCOUNT, MAX_GEDEELD, naamVan, naarB64, schoonPotje, vanB64 } from './gedeeld.js';
 
 db.account ??= null;
 db.sync ??= { van: null, na: 0, wacht: [], gezien: [], uit: {} };
@@ -275,7 +275,8 @@ async function verstuur() {
       continue;
     }
     try {
-      const r = await vraag('potje', { ...g, players });
+      const worpen = g.worpen?.length <= MAX_GEDEELD ? g.worpen : undefined;
+      const r = await vraag('potje', { ...g, players, worpen });
       klaar();
       if (r.naar) meld('verstuurd', { id: g.id, naar: r.naar });
     } catch (e) {

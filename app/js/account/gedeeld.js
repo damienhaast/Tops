@@ -62,8 +62,12 @@ export const naarWorpen = events =>
   events.map(({ t, seg, mul, x, y }) => (t === 'n' ? 0 : x == null ? [seg, mul] : [seg, mul, +x.toFixed(1), +y.toFixed(1)]));
 export const vanWorpen = worpen =>
   worpen.map(w => (w === 0 ? { t: 'n' } : { t: 'd', seg: w[0], mul: w[1], ...(w.length > 2 && { x: w[2], y: w[3] }) }));
-export function schoonWorpen(worpen) {
-  if (!Array.isArray(worpen) || worpen.length > 400) throw Error('worpen');
+/** De worpen om te bewaren en te delen: zonder de plek op het bord, dat scheelt veel ruimte. */
+export const kaleWorpen = events => naarWorpen(events).map(w => (w === 0 ? 0 : w.slice(0, 2)));
+/** Zoveel worpen en beurten gaan er mee met een gedeelde uitslag. Een langer potje gaat zonder. */
+export const MAX_GEDEELD = 1500;
+export function schoonWorpen(worpen, max = 400) {
+  if (!Array.isArray(worpen) || worpen.length > max) throw Error('worpen');
   return worpen.map(w => {
     if (w === 0) return 0;
     if (!Array.isArray(w) || (w.length !== 2 && w.length !== 4)) throw Error('worp');
@@ -96,6 +100,7 @@ export function schoonPotje(p) {
   });
   const accs = players.map(q => q.acc).filter(Boolean);
   if (new Set(accs).size !== accs.length) throw Error('dubbel');
+  const worpen = p.worpen && schoonWorpen(p.worpen, MAX_GEDEELD);
   return {
     id: p.id,
     at: heel(p.at, 1, 1e14),
@@ -104,5 +109,6 @@ export function schoonPotje(p) {
     tie: !!p.tie,
     winner: heel(p.winner, 0, N - 1),
     players,
+    ...(worpen && { worpen }),
   };
 }
