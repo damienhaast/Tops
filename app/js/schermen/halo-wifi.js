@@ -1,24 +1,34 @@
-// Tops Halo op je wifi zetten: Halo zoeken via bluetooth, je wifi kiezen en het wachtwoord geven.
-import { HaloBluetooth } from '../onderdelen/halo-bluetooth.js';
+// Tops Halo op je wifi zetten: Halo kiezen via bluetooth, je wifi kiezen en het wachtwoord geven.
+import { HaloBluetooth, haloWeg } from '../onderdelen/halo-bluetooth.js';
 import { $, $$, esc } from '../onderdelen/scherm.js';
 import { beweeg } from '../onderdelen/beweging.js';
 import { icon } from '../onderdelen/logo-iconen.js';
+import { t } from '../onderdelen/taal.js';
+
+const stapNr = nr => `<p class="stapnr">${t`Stap ${nr} van 3`}</p>`;
 
 /**
  * Loopt de stappen langs. `toon(html, titel, licht, terug)` zet een stap neer, `meld(titel, licht)` verandert alleen de ring.
- * Geeft het ip-adres van Halo en de naam van de wifi, of een fout met uitleg.
+ * Geeft het ip-adres van Halo en de naam van de wifi. Een fout heeft een kop en tips, zie halo-bluetooth.js.
  */
 export async function zetHaloOpWifi(vak, toon, meld) {
   const halo = new HaloBluetooth();
   await halo.zoek();
+  // Ga je weg van de pagina, dan laat de telefoon Halo los. Anders is hij daarna niet meer te vinden.
+  const waak = setInterval(() => {
+    if (vak.isConnected) return;
+    clearInterval(waak);
+    halo.sluit();
+  }, 1000);
   try {
-    toon('<p class="stap">Houd je telefoon dicht bij Halo.</p>', 'Verbinden…', 'zoekt');
+    toon(`${stapNr(1)}<p class="stap">${t`Houd je telefoon dicht bij Halo.`}</p>`, t`Verbinden…`, 'zoekt');
     await halo.verbind();
     let netten = null;
     let terug = false;
     for (;;) {
       if (!netten) {
-        toon('<p class="stap">Halo kijkt welke wifi er in de buurt is.</p>', 'Wifi zoeken…', 'zoekt', terug);
+        const uitleg = t`Halo kijkt welke wifi er in de buurt is.`;
+        toon(`${stapNr(2)}<p class="stap">${uitleg}</p>`, t`Wifi zoeken…`, 'zoekt', terug);
         netten = await halo.netten();
         terug = false;
       }
@@ -32,6 +42,7 @@ export async function zetHaloOpWifi(vak, toon, meld) {
       if (ip != null) return { ip, naam };
     }
   } finally {
+    clearInterval(waak);
     halo.sluit();
   }
 }
@@ -42,12 +53,13 @@ function kiesWifi(vak, toon, netten, terug) {
     `<li><button class="row" data-net="${i}">${icon('wifi')}<span>${esc(naam)}</span>${icon('chev')}</button></li>`;
   const lijst = netten.length
     ? `<ul>${netten.map(rij).join('')}</ul>`
-    : '<p class="stap">Halo ziet geen wifi. Zet hem dichter bij je router.</p>';
+    : `<p class="stap">${t`Halo ziet geen wifi. Zet hem dichter bij je router.`}</p>`;
   toon(
-    `<h2>Kies je wifi</h2>
+    `${stapNr(2)}
+    <h2>${t`Kies de wifi van je telefoon`}</h2>
     ${lijst}
-    <button class="btn quiet" id="w-opnieuw">Zoek opnieuw</button>`,
-    'Halo gevonden',
+    <button class="btn quiet" id="w-opnieuw">${t`Zoek opnieuw`}</button>`,
+    t`Halo gevonden`,
     'stap1',
     terug,
   );
@@ -59,13 +71,13 @@ function kiesWifi(vak, toon, netten, terug) {
 
 /** Vraagt het wachtwoord tot het klopt. Geeft wat `probeer` geeft, of null voor een andere wifi. */
 function vraagWachtwoord(vak, toon, meld, naam, probeer) {
-  const html = `<form id="w-form">
-    <label for="w-code">Wachtwoord van ${esc(naam)}</label>
+  const html = `${stapNr(3)}<form id="w-form">
+    <label for="w-code">${t`Wachtwoord van ${esc(naam)}`}</label>
     <input type="password" id="w-code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="63">
-    <label class="row"><span>Toon wachtwoord</span><input type="checkbox" class="switch" role="switch" id="w-toon"></label>
+    <label class="row"><span>${t`Toon wachtwoord`}</span><input type="checkbox" class="switch" role="switch" id="w-toon"></label>
     <p class="fout" id="w-fout" role="alert" hidden></p>
-    <button class="btn" id="w-ok">Verbind</button>
-    <button type="button" class="btn quiet" id="w-ander">Andere wifi</button>
+    <button class="btn" id="w-ok">${t`Verbind`}</button>
+    <button type="button" class="btn quiet" id="w-ander">${t`Andere wifi`}</button>
   </form>`;
   toon(html, naam, 'stap2');
   const code = $('#w-code', vak);
@@ -78,12 +90,12 @@ function vraagWachtwoord(vak, toon, meld, naam, probeer) {
     $('#w-form', vak).onsubmit = async e => {
       e.preventDefault();
       fout.hidden = true;
-      meld('Verbinden…', 'zoekt');
+      meld(t`Verbinden…`, 'zoekt');
       for (const knop of knoppen) knop.disabled = true;
       try {
         klaar(await probeer(code.value));
       } catch (er) {
-        if (er.name !== 'Error') return mis(Error('Halo reageert niet meer. Zoek hem opnieuw.'));
+        if (er.name !== 'Error') return mis(haloWeg());
         fout.textContent = er.message;
         fout.hidden = false;
         meld(naam, 'fout');

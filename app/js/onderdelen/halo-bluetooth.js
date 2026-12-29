@@ -1,4 +1,6 @@
 // Praat via bluetooth met een Tops Halo die nog geen wifi heeft. De afspraak staat in docs/techniek.md.
+import { t } from './taal.js';
+
 const DIENST = '7d2a0001-5b0e-4c1b-9c55-70b5a1d0c0de';
 const OPDRACHT = '7d2a0002-5b0e-4c1b-9c55-70b5a1d0c0de';
 const ANTWOORD = '7d2a0003-5b0e-4c1b-9c55-70b5a1d0c0de';
@@ -9,20 +11,32 @@ const KIJK = 1500; // kwam er geen seintje, kijk dan toch even
 export const kanBluetooth = () => !!navigator.bluetooth;
 
 const FOUTEN = {
-  weg: 'Halo ziet deze wifi niet meer. Zet hem dichter bij je router.',
-  wachtwoord: 'Dit wachtwoord klopt niet',
-  anders: 'Verbinden lukt niet. Probeer het nog een keer.',
+  weg: t`Halo ziet deze wifi niet meer. Zet hem dichter bij je router.`,
+  wachtwoord: t`Dit wachtwoord klopt niet`,
+  anders: t`Verbinden lukt niet. Probeer het nog een keer.`,
 };
+
+/** Een fout met een kop, en tips om het op te lossen. */
+const metTips = (kop, ...tips) => Object.assign(Error(kop), { tips });
+export const haloWeg = () =>
+  metTips(t`Halo is even kwijt`, t`Houd je telefoon dicht bij Halo.`, t`Staat Halo nog aan? Zoek hem dan opnieuw.`);
 
 export class HaloBluetooth {
   /** Laat de telefoon zoeken en verbindt met de gekozen Halo. Moet bij een tik gebeuren. */
   async zoek() {
-    if (!(await navigator.bluetooth.getAvailability())) throw Error('Zet eerst bluetooth aan op je telefoon');
+    if (!(await navigator.bluetooth.getAvailability()))
+      throw metTips(t`Bluetooth staat uit`, t`Zet bluetooth aan op je telefoon en zoek opnieuw.`);
     try {
       this.toestel = await navigator.bluetooth.requestDevice({ filters: [{ services: [DIENST] }] });
     } catch (e) {
-      if (e.name === 'NotFoundError') throw Error('Geen Halo gekozen. Zie je hem niet, kijk dan of zijn lampje knippert.');
-      throw Error('Tops mag geen bluetooth gebruiken. Sta het toe bij de instellingen van deze site.');
+      if (e.name === 'NotFoundError')
+        throw metTips(
+          t`Zie je Halo niet?`,
+          t`Zet Halo aan. Zijn lampje knippert dan langzaam.`,
+          t`Knippert het snel of blijft het aan? Houd de knop op Halo drie seconden in.`,
+          t`Houd je telefoon dicht bij Halo.`,
+        );
+      throw metTips(t`Tops mag geen bluetooth gebruiken`, t`Sta bluetooth toe bij de instellingen van deze site.`);
     }
   }
   async verbind() {
@@ -35,7 +49,7 @@ export class HaloBluetooth {
       await this.antwoord.startNotifications();
     } catch {
       this.sluit();
-      throw Error('Verbinden met Halo lukt niet. Houd je telefoon er dichterbij.');
+      throw metTips(t`Verbinden lukt niet`, t`Houd je telefoon dichter bij Halo en zoek opnieuw.`);
     }
   }
   sluit() {
@@ -54,7 +68,7 @@ export class HaloBluetooth {
         setTimeout(klaar, KIJK);
       });
     }
-    throw Error('Halo antwoordt niet');
+    throw Error(t`Halo antwoordt niet`);
   }
   /** De namen van de wifi's die Halo ziet, de sterkste eerst. */
   async netten() {
@@ -64,7 +78,7 @@ export class HaloBluetooth {
     } catch {
       /* hieronder */
     }
-    throw Error('Halo reageert niet meer. Zoek hem opnieuw.');
+    throw haloWeg();
   }
   /** Zet Halo op de wifi en geeft zijn ip-adres. Leeg als hij al weg was voor hij dat kon zeggen. */
   async zetOpWifi(naam, wachtwoord) {

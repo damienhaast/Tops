@@ -3,6 +3,7 @@ import { db, save } from '../opslag.js';
 import { isIk, toonNaam } from '../account/account.js';
 import { daagUit, geefAntwoord, meldNu, stopDuel, wachtOpAntwoord } from '../account/online.js';
 import { $, dialog, esc, toast } from '../onderdelen/scherm.js';
+import { t } from '../onderdelen/taal.js';
 import { doe } from './account.js';
 import { naarPotje } from './potje.js';
 import { KLEURVOLGORDE } from './spelers.js';
@@ -14,7 +15,7 @@ const spelerVan = acc => db.players.find(p => p.acc === acc);
 function begin({ id, van, naar, spel }) {
   const ik = db.players.find(isIk);
   const spelers = [van, naar].map(spelerVan);
-  if (!ik || spelers.includes(undefined)) return toast('Deze vriend staat niet meer in je lijst');
+  if (!ik || spelers.includes(undefined)) return toast(t`Deze vriend staat niet meer in je lijst`);
   if (db.live?.cfg.duel && db.live.cfg.duel.id !== id) stopDuel(db.live.cfg.duel.id).catch(() => {});
   const [een, twee] = spelers;
   const kleur = een.color === twee.color ? KLEURVOLGORDE.find(k => k !== een.color) : twee.color;
@@ -32,9 +33,9 @@ function begin({ id, van, naar, spel }) {
 /** Daagt een vriend uit en wacht op antwoord. */
 export function vraagPotje(vriend, spel) {
   const naam = esc(toonNaam(vriend));
-  const html = `<h2 id="sheet-title">${naam} uitdagen</h2>
-    <p role="status">Wachten op antwoord…</p>
-    <div class="stack"><button class="btn quiet" data-close>Annuleer</button></div>`;
+  const html = `<h2 id="sheet-title">${t`${naam} uitdagen`}</h2>
+    <p role="status">${t`Wachten op antwoord…`}</p>
+    <div class="stack"><button class="btn quiet" data-close>${t`Annuleer`}</button></div>`;
   dialog(html, async d => {
     const vlak = d.firstElementChild;
     const nogBezig = () => d.open && d.firstElementChild === vlak;
@@ -52,7 +53,7 @@ export function vraagPotje(vriend, spel) {
     d.close();
     if (stand === 'speelt') return begin(spelen);
     if (!stand) stopDuel(duel.id).catch(() => {});
-    toast(stand === 'nee' ? `${toonNaam(vriend)} kan nu niet` : `${toonNaam(vriend)} reageert niet`);
+    toast(stand === 'nee' ? t`${toonNaam(vriend)} kan nu niet` : t`${toonNaam(vriend)} reageert niet`);
   });
 }
 
@@ -63,7 +64,7 @@ export function toonUitdaging(uitdaging) {
   if (open && uitdaging?.id !== open.dataset.id) {
     gevraagd = null;
     $('#sheet').close();
-    toast('De uitdaging geldt niet meer');
+    toast(t`De uitdaging geldt niet meer`);
     return;
   }
   if (!uitdaging || uitdaging.id === gevraagd || $('#sheet').open || $('.game')) return;
@@ -71,11 +72,11 @@ export function toonUitdaging(uitdaging) {
   if (!vriend) return;
   gevraagd = uitdaging.id;
   const html = `<div id="uitdaging" data-id="${uitdaging.id}">
-    <h2 id="sheet-title">${esc(toonNaam(vriend))} daagt je uit</h2>
-    <p>${spelKort(uitdaging.spel)}. Jullie gooien allebei op je eigen bord.</p>
+    <h2 id="sheet-title">${t`${esc(toonNaam(vriend))} daagt je uit`}</h2>
+    <p>${spelKort(uitdaging.spel)}. ${t`Jullie gooien allebei op je eigen bord.`}</p>
     <div class="stack">
-      <button class="btn quiet" data-close>Nu niet</button>
-      <button class="btn" id="u-ja">Speel mee</button>
+      <button class="btn quiet" data-close>${t`Nu niet`}</button>
+      <button class="btn" id="u-ja">${t`Speel mee`}</button>
     </div>
   </div>`;
   dialog(html, d => {

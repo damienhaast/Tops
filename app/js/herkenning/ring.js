@@ -7,6 +7,8 @@ const LOS = 2500; // zo lang zonder beeld is de verbinding weg
 const RUST = 50; // even ademen tussen twee beelden
 const LOKAAL_VANAF = 142; // vanaf deze Chrome mag een https-pagina bij een apparaat op het eigen wifi
 
+export const GEEN_ANTWOORD = 'Tops Halo antwoordt niet. Staat hij aan en zit dit toestel op dezelfde wifi?';
+
 const wacht = ms => new Promise(klaar => setTimeout(klaar, ms));
 
 /** Maakt van wat er is ingetypt een net adres, zoals 'http://192.168.1.20'. Geeft een fout als dat niet kan. */
@@ -24,8 +26,8 @@ export function ringAdres(tekst) {
 /** Waar het adres staat. Chrome wil dat weten, en vraagt dan zelf of het mag. */
 const ruimte = adres => (/^(localhost|127\.[\d.]+|\[::1\])$/.test(new URL(adres).hostname) ? 'loopback' : 'local');
 
-async function vraag(adres, pad, stop) {
-  const signalen = [AbortSignal.timeout(GEDULD), ...(stop ? [stop] : [])];
+async function vraag(adres, pad, stop, geduld = GEDULD) {
+  const signalen = [AbortSignal.timeout(geduld), ...(stop ? [stop] : [])];
   const r = await fetch(adres + pad, {
     cache: 'no-store',
     credentials: 'omit',
@@ -47,12 +49,12 @@ async function reden(adres) {
     if (recht?.state === 'denied')
       return 'Tops mag niet op je wifi kijken. Sta Lokaal netwerk toe bij de instellingen van deze site.';
   }
-  return 'Tops Halo antwoordt niet. Staat hij aan en zit dit toestel op hetzelfde wifi?';
+  return GEEN_ANTWOORD;
 }
 
 /** Is daar een ring? Geeft zijn naam, versie en beeldmaat. Een bordje zonder camera zegt `camera: false`. */
-export async function zoekRing(adres) {
-  const status = await vraag(adres, '/status')
+export async function zoekRing(adres, geduld) {
+  const status = await vraag(adres, '/status', null, geduld)
     .then(r => r.json())
     .catch(() => null);
   if (status?.camera === false || (status?.breedte > 0 && status.hoogte > 0)) return status;

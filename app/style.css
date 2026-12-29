@@ -2833,8 +2833,59 @@ dialog[open]::backdrop {
   translate: none;
   font-size: 16px;
 }
-.ringpagina .fout {
-  margin-bottom: var(--s2);
+/* de stand van Halo: twee of drie waarden naast elkaar, zonder vakken. Een lange naam van de wifi krijgt de ruimte die over is */
+.halostand {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: 0;
+  padding-bottom: var(--s3);
+}
+.halostand > :not(:nth-child(2)) {
+  flex: none;
+}
+.halostand dt {
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+}
+.halostand dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.halostand dd[data-stand='er']::before,
+.halostand dd[data-stand='weg']::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--online);
+}
+.halostand dd[data-stand='weg']::before {
+  background: #ff7a59;
+}
+.ringpagina .tips {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0 0 var(--s3) 20px;
+  list-style: disc;
+}
+.ringpagina ol.tips {
+  list-style: decimal;
+}
+.ringpagina .tips li::marker {
+  color: var(--mute);
+}
+.ringpagina .stapnr {
+  color: var(--mute);
+  font-size: 14px;
 }
 .ringpagina .row {
   width: 100%;
@@ -2866,13 +2917,11 @@ dialog[open]::backdrop {
 }
 #r-inhoud > .btn {
   width: 100%;
-  margin-block: var(--s3) var(--s2);
+  margin-block: var(--s2);
 }
-#r-adres .ic {
-  transition: rotate 0.2s;
-}
-#r-adres[aria-expanded='true'] .ic {
-  rotate: 90deg;
+#r-inhoud > .btn.quiet {
+  margin-top: 0;
+  background: none;
 }
 .ringpagina form {
   display: grid;

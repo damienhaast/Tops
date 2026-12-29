@@ -2,13 +2,14 @@
 import { MODES } from '../spel/regels.js';
 import { $, app, bar, bijFormaat, esc } from '../onderdelen/scherm.js';
 import { kort } from '../onderdelen/beweging.js';
+import { t } from '../onderdelen/taal.js';
 import { nogEenPotje } from './potje.js';
 import { vraagPotje } from './uitdagen.js';
 import { db } from '../opslag.js';
 import { toonStart } from './start.js';
 import { toonCijfers } from './cijfers.js';
 
-export const modeLabel = ({ mode, opts }) => (mode === 'x01' ? String(opts.start) : MODES[mode].title);
+export const modeLabel = ({ mode, opts }) => (mode === 'x01' ? String(opts.start) : t(MODES[mode].title));
 
 /** De stand in sets of legs, de winnaar eerst: 3–1 in legs. Leeg bij één leg, gelijkspel of meer dan twee spelers. */
 export function eindstand({ opts, players, winner, tie }) {
@@ -18,9 +19,9 @@ export function eindstand({ opts, players, winner, tie }) {
 }
 
 function onderschrift(S, cfg, stand) {
-  if (S.players.length < 2) return `${modeLabel(cfg)} klaar`;
-  if (S.tie) return 'Niemand wint';
-  return S.turn.shanghai ? 'wint met een Shanghai' : `wint${stand ? ` met ${stand}` : ''}`;
+  if (S.players.length < 2) return t`${modeLabel(cfg)} klaar`;
+  if (S.tie) return t`Niemand wint`;
+  return S.turn.shanghai ? t`wint met een Shanghai` : stand ? t`wint met ${stand}` : t`wint`;
 }
 /** `uitslag` is het potje zoals het bewaard is. */
 export function toonUitslag(S, cfg, uitslag) {
@@ -29,14 +30,14 @@ export function toonUitslag(S, cfg, uitslag) {
   app.innerHTML = `<main class="view result">
     <section class="field c${color}${color === 1 ? ' vilt' : ''}" aria-labelledby="winnaar">
       <div class="stralen"></div>
-      <h1 class="num" id="winnaar">${S.tie ? 'Gelijk' : esc(name)}</h1>
+      <h1 class="num" id="winnaar">${S.tie ? t`Gelijk` : esc(name)}</h1>
       <p>${onderschrift(S, cfg, eindstand(uitslag))}</p>
     </section>
-    <section class="cijfers" aria-label="Cijfers">
+    <section class="cijfers" aria-label="${t`Cijfers`}">
       <div class="scroll"><div class="pad" id="cijfers"></div></div>
       <footer class="go">
-        <button class="btn quiet" id="r-home">Klaar</button>
-        <button class="btn" id="r-again">Nog een potje</button>
+        <button class="btn quiet" id="r-home">${t`Klaar`}</button>
+        <button class="btn" id="r-again">${t`Nog een potje`}</button>
       </footer>
     </section>
   </main>`;

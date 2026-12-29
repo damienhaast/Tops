@@ -6,6 +6,7 @@ import { eigenSpeler } from '../account/account.js';
 import { vanWorpen } from '../account/gedeeld.js';
 import { $, $$, esc, komma } from '../onderdelen/scherm.js';
 import { vanaf } from '../onderdelen/beweging.js';
+import { t } from '../onderdelen/taal.js';
 
 const UITGOOIBAAR = 170; // vanaf hier kun je uitgooien; daarboven gooi je alleen punten
 
@@ -14,33 +15,33 @@ export const scorend = s => (s.scoorPijlen ? komma((s.scoorPunten / s.scoorPijle
 
 /* Per spel de rijen: de naam, hoe je de waarde uit een speler haalt, en het woord bij je algemene cijfer.
    'alg.' is het gemiddelde van al je potjes, 'record' het beste. Zonder woord komt er niets onder te staan. */
-const GEMIDDELDE = ['Gemiddelde', p => (p.stats.darts ? komma(avg3(p.stats)) : '–'), 'alg.'];
-const PIJLEN = ['Pijlen', p => p.stats.darts];
-const RAAK = ['Raak', p => procent(p.stats.hits, p.stats.darts), 'alg.'];
+const GEMIDDELDE = [t`Gemiddelde`, p => (p.stats.darts ? komma(avg3(p.stats)) : '–'), t`alg.`];
+const PIJLEN = [t`Pijlen`, p => p.stats.darts];
+const RAAK = [t`Raak`, p => procent(p.stats.hits, p.stats.darts), t`alg.`];
 const SCORE = ['Score', p => p.score, 'record'];
-const BESTE_BEURT = ['Beste beurt', p => p.stats.high, 'record'];
-const BESTE_LEG = ['Pijlen beste leg', p => p.stats.best || '–', 'record'];
+const BESTE_BEURT = [t`Beste beurt`, p => p.stats.high, 'record'];
+const BESTE_LEG = [t`Pijlen beste leg`, p => p.stats.best || '–', 'record'];
 const RIJEN = {
   x01: [
     GEMIDDELDE,
-    ['Scorend gemiddelde', p => scorend(p.stats), 'alg.'],
-    ['Eerste negen', ({ stats: s }) => (s.f9d ? komma((s.f9p / s.f9d) * 3) : '–'), 'alg.'],
-    ['Hoogste beurt', p => p.stats.high, 'record'],
-    ['Hoogste uitgooi', p => p.stats.hiOut || '–', 'record'],
-    ['Dubbels', p => procent(p.stats.dblHit, p.stats.dblAtt), 'alg.'],
+    [t`Scorend gemiddelde`, p => scorend(p.stats), t`alg.`],
+    [t`Eerste negen`, ({ stats: s }) => (s.f9d ? komma((s.f9p / s.f9d) * 3) : '–'), t`alg.`],
+    [t`Hoogste beurt`, p => p.stats.high, 'record'],
+    [t`Hoogste uitgooi`, p => p.stats.hiOut || '–', 'record'],
+    [t`Dubbels`, p => procent(p.stats.dblHit, p.stats.dblAtt), t`alg.`],
     BESTE_LEG,
-    ['Beurten van 100+', p => p.stats.c100 ?? '–'],
+    [t`Beurten van 100+`, p => p.stats.c100 ?? '–'],
     ['180’s', p => p.stats.c180],
     PIJLEN,
   ],
   cricket: [
-    ['Punten', p => p.score],
-    ['Merken per beurt', ({ stats: s }) => (s.turns ? komma(s.marks / s.turns) : '–'), 'alg.'],
+    [t`Punten`, p => p.score],
+    [t`Merken per beurt`, ({ stats: s }) => (s.turns ? komma(s.marks / s.turns) : '–'), t`alg.`],
     PIJLEN,
   ],
   clock: [RAAK, PIJLEN],
   shanghai: [SCORE, RAAK, BESTE_BEURT],
-  bobs: [SCORE, ['Dubbels geraakt', p => p.stats.dblHit], ['Raak', p => procent(p.stats.dblHit, p.stats.dblAtt), 'alg.']],
+  bobs: [SCORE, [t`Dubbels geraakt`, p => p.stats.dblHit], [t`Raak`, p => procent(p.stats.dblHit, p.stats.dblAtt), t`alg.`]],
   high: [SCORE, GEMIDDELDE, BESTE_BEURT],
 };
 
@@ -165,8 +166,8 @@ function tabel(g, leg) {
 function legRegel(g, { winnaar, beurten }) {
   const { name } = g.players[winnaar];
   const pijlen = legSpelers(g, { beurten })[winnaar].stats.darts;
-  const uit = g.mode === 'x01' ? `, ${label(beurten.at(-1).darts.at(-1))} uit` : '';
-  return `<p class="legregel">${esc(name)} wint in ${pijlen} pijlen${uit}</p>`;
+  const uit = g.mode === 'x01' ? t`, ${label(beurten.at(-1).darts.at(-1))} uit` : '';
+  return `<p class="legregel">${t`${esc(name)} wint in ${pijlen} pijlen${uit}`}</p>`;
 }
 
 /** Zet de cijfers in `vak`, met een knop per leg erboven als er meer legs zijn. */
@@ -174,7 +175,7 @@ export function toonCijfers(vak, g) {
   const legs = legsVan(g);
   const knop = (naam, i) => `<button class="chip" data-leg="${i}">${naam}</button>`;
   const keuze = legs.length
-    ? `<div class="chips legkeuze" role="group" aria-label="Cijfers van">${knop('Hele potje', -1)}${legs.map((l, i) => knop(l.naam, i)).join('')}</div>`
+    ? `<div class="chips legkeuze" role="group" aria-label="${t`Cijfers van`}">${knop(t`Hele potje`, -1)}${legs.map((l, i) => knop(l.naam, i)).join('')}</div>`
     : '';
   vak.innerHTML = `${keuze}<div class="legcijfers"></div>`;
   const kies = i => {

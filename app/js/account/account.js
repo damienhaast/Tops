@@ -1,6 +1,7 @@
 // Account op dit toestel: inloggen met een passkey, spelers koppelen en uitslagen versturen en ophalen.
 // Zonder account doet dit bestand niets en blijft alles op het toestel.
 import { db, save, uid, voegPotjeToe } from '../opslag.js';
+import { t } from '../onderdelen/taal.js';
 import { haalBewaard, stuurBewaard } from './bewaren.js';
 import { ACCOUNT, MAX_GEDEELD, naamVan, naarB64, schoonPotje, vanB64 } from './gedeeld.js';
 
@@ -15,23 +16,23 @@ const leeg = van => {
   db.players.forEach(p => delete p.acc);
   db.sync = { van, na: 0, wacht: [], gezien: [], uit: {} };
 };
+const GEDULD = 20e3; // zo lang mag de server erover doen; anders blijft een verzoek soms voor altijd hangen
 const meld = (soort, data) => document.dispatchEvent(new CustomEvent('account', { detail: { soort, ...data } }));
 
-export async function vraag(pad, body) {
+/** Met `blijf` gaat het verzoek ook door als de app net wordt gesloten. */
+export async function vraag(pad, body, blijf = false) {
   let r;
   try {
-    r = await fetch(
-      '/api/' + pad,
-      body
-        ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
-        : { cache: 'no-store' },
-    );
+    const soort = body
+      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: blijf }
+      : { cache: 'no-store' };
+    r = await fetch('/api/' + pad, { ...soort, signal: AbortSignal.timeout(GEDULD) });
   } catch {
-    throw Object.assign(Error('Geen internet. Probeer het straks opnieuw.'), { status: 0 });
+    throw Object.assign(Error(t`Geen internet. Probeer het straks opnieuw.`), { status: 0 });
   }
   const d = await r.json().catch(() => null);
   if (!r.ok || !d)
-    throw Object.assign(Error(d?.fout || 'De server is nu niet bereikbaar'), { status: d?.fout ? r.status : 503 });
+    throw Object.assign(Error(t(d?.fout || 'De server is nu niet bereikbaar')), { status: d?.fout ? r.status : 503 });
   return d;
 }
 
@@ -44,8 +45,8 @@ const afgebroken = e => {
     : Object.assign(
         Error(
           e.name === 'NotAllowedError'
-            ? 'Niet gelukt of geannuleerd. Probeer het opnieuw.'
-            : 'Dit toestel kan geen passkey maken',
+            ? t`Niet gelukt of geannuleerd. Probeer het opnieuw.`
+            : t`Dit toestel kan geen passkey maken`,
         ),
         { kanNiet: true },
       );
@@ -136,8 +137,9 @@ export async function verwijderAccount() {
 }
 
 /* ---------- spelers koppelen ---------- */
+const VERZONNEN = /^(?:Speler|Player) (\d+)$/;
 /** Een naam die de app zelf verzon, zoals Speler 2. */
-export const naamloos = p => /^Speler \d+$/.test(p.name);
+export const naamloos = p => VERZONNEN.test(p.name);
 export const isIk = p => !!db.account && p.acc === db.account.id;
 export const isVriend = p => !!db.account && !!p.acc && !isIk(p);
 /** Ben jij dit, ook als je nu niet bent ingelogd? */
@@ -149,6 +151,7 @@ export const zelfdeNaam = (a, b) => a.trim().toLowerCase() === b.trim().toLowerC
 /** De naam om te laten zien. Heten er meer spelers zo, dan krijgt de tweede een 2. Jij houdt altijd je gewone naam. */
 export function toonNaam(p) {
   if (p.bot != null) return p.name;
+  if (naamloos(p)) return t`Speler ${VERZONNEN.exec(p.name)[1]}`;
   const zelfde = db.players.filter(q => q.bot == null && zelfdeNaam(q.name, p.name));
   zelfde.sort((a, b) => isEigen(b) - isEigen(a));
   return metNummer(p.name, zelfde.indexOf(p) + 1);

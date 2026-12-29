@@ -8,6 +8,7 @@ import { laadCaller } from '../onderdelen/caller.js';
 import { GELUID, klank, stil, zeg } from '../onderdelen/geluid.js';
 import { installed, wireInstall } from '../onderdelen/installeren.js';
 import { icon } from '../onderdelen/logo-iconen.js';
+import { t } from '../onderdelen/taal.js';
 import { accountRegel, toonAccount } from './account.js';
 import { toonCamera } from './camera-instellen.js';
 import { verlaatPotje } from './potje.js';
@@ -16,9 +17,9 @@ import { toonSpelers } from './spelers.js';
 import { toonStart } from './start.js';
 
 const WEERGAVEN = [
-  ['auto', 'Toestel'],
-  ['light', 'Licht'],
-  ['dark', 'Donker'],
+  ['auto', t`Toestel`],
+  ['light', t`Licht`],
+  ['dark', t`Donker`],
 ];
 
 /** Een tegel die een ander scherm of venster opent. */
@@ -37,38 +38,38 @@ const groep = (naam, ...tegels) => `<section><h2>${naam}</h2><div class="tegels"
 /** Bovenaan: jouw account, met de eerste letter van je naam. */
 const accountHtml = () => `<button class="blok ik" id="to-acc">
     <b class="rond">${db.account ? esc([...db.account.naam][0].toUpperCase()) : icon('spelers')}</b>
-    <span>${db.account ? esc(db.account.naam) : 'Account'}<small>${accountUitleg()}</small></span>${icon('chev')}
+    <span>${db.account ? esc(db.account.naam) : t`Account`}<small>${accountUitleg()}</small></span>${icon('chev')}
   </button>`;
-const accountUitleg = () => (db.account && !db.account.uit ? 'Je account' : accountRegel());
+const accountUitleg = () => (db.account && !db.account.uit ? t`Je account` : accountRegel());
 
 export function toonInstellingen() {
   verlaatPotje();
   bar();
   bijFormaat(null);
-  app.innerHTML = `<main class="view inst">${header('Instellingen', toonStart)}
+  app.innerHTML = `<main class="view inst">${header(t`Instellingen`, toonStart)}
     <div class="scroll"><div class="pad">
       ${accountHtml()}
       ${groep(
-        'Spelen',
-        deurTegel('id="to-spelers"', 'spelers', 'Spelers', 'Naam en kleur'),
-        schakelTegel('auto', 'Automatisch door', 'Na drie pijlen'),
+        t`Spelen`,
+        deurTegel('id="to-spelers"', 'spelers', t`Spelers`, t`Naam en kleur`),
+        schakelTegel('auto', t`Automatisch door`, t`Na drie pijlen`),
       )}
       ${groep(
         'Camera',
-        deurTegel('id="c-ring"', 'ring', 'Tops Halo', set.ringBekend ? 'Beeld en verbinding' : 'Ring om je bord'),
-        deurTegel('id="c-cal"', 'cam', 'Bord uitlijnen', db.calib.camera ? 'Bord is ingesteld' : 'Camera van je telefoon'),
+        deurTegel('id="c-ring"', 'ring', 'Tops Halo', set.ringBekend ? t`Beeld en verbinding` : t`Ring om je bord`),
+        deurTegel('id="c-cal"', 'cam', t`Bord uitlijnen`, db.calib.camera ? t`Bord is ingesteld` : t`Camera van je telefoon`),
       )}
       ${groep(
-        'Geluid en scherm',
-        keuzeTegel('geluid', GELUID, 'Geluid', '<small id="stem" hidden></small>'),
-        keuzeTegel('theme', WEERGAVEN, 'Weergave'),
-        schakelTegel('vibrate', 'Trillen', 'Als een pijl is geteld'),
-        schakelTegel('awake', 'Scherm aan', 'Tijdens een potje'),
+        t`Geluid en scherm`,
+        keuzeTegel('geluid', GELUID, t`Geluid`, '<small id="stem" hidden></small>'),
+        keuzeTegel('theme', WEERGAVEN, t`Weergave`),
+        schakelTegel('vibrate', t`Trillen`, t`Als een pijl is geteld`),
+        schakelTegel('awake', t`Scherm aan`, t`Tijdens een potje`),
       )}
       ${groep(
         'App',
-        deurTegel('id="d-open"', 'gegevens', 'Gegevens', 'Bewaren of wissen'),
-        installed() ? '' : deurTegel('data-install', 'installeer', 'Installeren', 'Op je beginscherm'),
+        deurTegel('id="d-open"', 'gegevens', t`Gegevens`, t`Bewaren of wissen`),
+        installed() ? '' : deurTegel('data-install', 'installeer', t`Installeren`, t`Op je beginscherm`),
       )}
     </div></div>
   </main>`;
@@ -122,20 +123,20 @@ async function toonBron() {
   const bron = (await laadCaller())?.bron;
   const regel = $('#stem');
   if (!regel) return;
-  regel.textContent = bron ? `Stem: ${bron}` : '';
+  regel.textContent = bron ? t`Stem: ${bron}` : '';
   regel.hidden = !bron;
 }
 
 function toonGegevens() {
   const waar = db.account
-    ? 'Spelers, potjes en instellingen worden bij je account bewaard. Log je ergens anders in, dan komen ze terug.'
-    : 'Spelers, potjes en instellingen staan alleen op dit toestel.';
-  dialog(`<h2 id="sheet-title">Gegevens</h2>
-    <p>${waar} Camerabeelden worden niet bewaard of verstuurd.</p>
+    ? t`Spelers, potjes en instellingen worden bij je account bewaard. Log je ergens anders in, dan komen ze terug.`
+    : t`Spelers, potjes en instellingen staan alleen op dit toestel.`;
+  dialog(`<h2 id="sheet-title">${t`Gegevens`}</h2>
+    <p>${waar} ${t`Camerabeelden worden niet bewaard of verstuurd.`}</p>
     <div class="lijst">
-      <button class="btn quiet" id="d-out">Kopieer gegevens</button>
-      <button class="btn quiet" id="d-in">Zet kopie terug</button>
-      <button class="btn rood" id="d-wipe">Wis alles</button>
+      <button class="btn quiet" id="d-out">${t`Kopieer gegevens`}</button>
+      <button class="btn quiet" id="d-in">${t`Zet kopie terug`}</button>
+      <button class="btn rood" id="d-wipe">${t`Wis alles`}</button>
     </div>`);
   $('#d-out').onclick = kopieer;
   $('#d-in').onclick = vraagKopie;
@@ -145,25 +146,25 @@ async function kopieer() {
   const kopie = JSON.stringify(db);
   try {
     await navigator.clipboard.writeText(kopie);
-    toast('Gekopieerd. Plak het in een notitie of mail aan jezelf.');
+    toast(t`Gekopieerd. Plak het in een notitie of mail aan jezelf.`);
   } catch {
-    dialog(`<h2 id="sheet-title">Reservekopie</h2>
+    dialog(`<h2 id="sheet-title">${t`Reservekopie`}</h2>
       <textarea readonly aria-labelledby="sheet-title">${esc(kopie)}</textarea>
-      <button class="btn" data-close>Sluit</button>`);
+      <button class="btn" data-close>${t`Sluit`}</button>`);
   }
 }
 function vraagKopie() {
   dialog(
-    `<h2 id="sheet-title">Gegevens terugzetten</h2>
-    <label for="d-t">Plak je reservekopie. Dit vervangt alles wat nu op dit toestel staat.</label>
+    `<h2 id="sheet-title">${t`Gegevens terugzetten`}</h2>
+    <label for="d-t">${t`Plak je reservekopie. Dit vervangt alles wat nu op dit toestel staat.`}</label>
     <textarea id="d-t"></textarea>
-    <button class="btn" id="d-go">Zet terug</button>`,
+    <button class="btn" id="d-go">${t`Zet terug`}</button>`,
     d => {
       $('#d-go', d).onclick = () => {
         try {
           zetTerug($('#d-t', d).value);
         } catch {
-          toast('Dit is geen geldige reservekopie van Tops.');
+          toast(t`Dit is geen geldige reservekopie van Tops.`);
         }
       };
     },
@@ -171,11 +172,11 @@ function vraagKopie() {
 }
 function vraagWissen() {
   dialog(
-    `<h2 id="sheet-title">Alles wissen?</h2>
-    <p>Spelers, potjes en instellingen verdwijnen van dit toestel.${db.account ? ' Wat bij je account is bewaard, komt terug als je weer inlogt.' : ' Dit kun je niet terugdraaien.'}</p>
+    `<h2 id="sheet-title">${t`Alles wissen?`}</h2>
+    <p>${t`Spelers, potjes en instellingen verdwijnen van dit toestel.`} ${db.account ? t`Wat bij je account is bewaard, komt terug als je weer inlogt.` : t`Dit kun je niet terugdraaien.`}</p>
     <div class="stack">
-      <button class="btn quiet" data-close>Behoud</button>
-      <button class="btn rood" id="w-yes">Wis alles</button>
+      <button class="btn quiet" data-close>${t`Behoud`}</button>
+      <button class="btn rood" id="w-yes">${t`Wis alles`}</button>
     </div>`,
     d => {
       $('#w-yes', d).onclick = async () => {

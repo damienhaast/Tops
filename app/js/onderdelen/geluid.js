@@ -1,12 +1,13 @@
 // Geluiden bij het gooien en de stem van de omroeper. De klanken worden hier zelf gemaakt, dus er zijn geen geluidsbestanden.
 import { set } from '../opslag.js';
 import { laadCaller, roepOm, stilCaller } from './caller.js';
+import { t } from './taal.js';
 
 /** De standen van het geluid, in de volgorde van de knop in het potje. */
 export const GELUID = [
-  ['alles', 'Commentaar'],
-  ['bel', 'Effecten'], // heet nog 'bel' omdat die waarde al bewaard is op telefoons
-  ['uit', 'Uit'],
+  ['alles', t`Commentaar`],
+  ['bel', t`Effecten`], // heet nog 'bel' omdat die waarde al bewaard is op telefoons
+  ['uit', t`Uit`],
 ];
 
 let ac; // de AudioContext, zodra er een keer is getikt

@@ -20,7 +20,7 @@ In `app/`:
 | `js/app.js`, `js/opslag.js` | Begin van de app, en spelers, potjes en instellingen bewaren |
 | `js/schermen/` | Eén bestand per scherm |
 | `js/account/` | Inloggen, koppelen, uitslagen versturen en ophalen, QR-code. `gedeeld.js` gebruikt de server ook |
-| `js/onderdelen/` | Wat schermen delen: knoppen, vensters, dartbord, iconen, animaties, geluid, installeren |
+| `js/onderdelen/` | Wat schermen delen: knoppen, vensters, dartbord, iconen, animaties, geluid, taal, installeren |
 | `js/spel/` | Maten van het bord, spelregels, uitgooiroutes en computertegenstander |
 | `js/herkenning/` | Camera, ring, bord zoeken, pijlen volgen, netwerken en demo-bord |
 | `sw.js` | Offline werken en updates |
@@ -28,6 +28,14 @@ In `app/`:
 | `img/`, `icons/`, `fonts/` | Dartbord, vilt en stralen, app-iconen en lettertype |
 
 Lettertype: Archivo, SIL Open Font License (`app/fonts/OFL.txt`).
+
+## Taal
+
+De app gebruikt de taal van het toestel: Nederlands of Engels. Staat het toestel op een andere taal, dan is hij Engels. De Nederlandse tekst staat in de code, binnen `t` uit `js/onderdelen/taal.js`; het Engels staat in `js/onderdelen/engels.js`. Controleer na een nieuwe of veranderde tekst of er niets ontbreekt:
+
+```
+node training/taal-nakijken.mjs
+```
 
 ## Proberen en online zetten
 
@@ -41,7 +49,7 @@ Je logt in met een passkey (vingerafdruk of schermvergrendeling). Nodig iemand �
 
 ### Online spelen
 
-Zet op Start een vriend met een groene stip aan, kies **Online** en daag hem uit. Hij moet Tops open hebben. Jullie gooien allebei op je eigen bord en zien elkaars pijlen na ongeveer een seconde. Valt het internet weg, dan gaan je pijlen mee zodra het terug is. Een potje kost ongeveer 70 verzoeken per minuut; gratis mag Cloudflare er 100.000 per dag doen, dus samen zo’n 24 uur spelen per dag.
+Zet op Start een vriend met een groene stip aan, kies **Online** en daag hem uit. Hij moet Tops open hebben. Jullie gooien allebei op je eigen bord en zien elkaars pijlen na ongeveer een seconde. Valt het internet weg, dan gaan je pijlen mee zodra het terug is. Een potje kost ongeveer 70 verzoeken per minuut; gratis mag Cloudflare er 100.000 per dag doen, dus samen zo’n 24 uur spelen per dag. Staat Start of Spelers in beeld, dan kijkt Tops elke 5 seconden wie er online is: 12 verzoeken per minuut.
 
 ### De server
 
@@ -81,7 +89,7 @@ node training/stem-maken.mjs alles
 
 ## Tops Halo: de ring met camera
 
-In de app heet de ring Tops Halo; in de code heet hij `ring`. De ring is een ESP32 om het bord. Tops haalt zijn beeld op via je eigen wifi; er gaat niets naar internet. Verbinden kan bij **Instellingen > Tops Halo**; daarna staat **Tellen met Halo** aan. Op die pagina zie je ook of hij verbonden is; met **Kijk mee** zie je wat de camera ziet. Het bord zoekt Tops zelf bij het begin van een potje; lukt dat niet, dan komt het instelscherm. Het standaardadres is `http://tops-ring.local`; een ip-adres mag ook. De app op https heeft daarvoor Chrome 142 of nieuwer nodig, die om toestemming vraagt.
+In de app heet de ring Tops Halo; in de code heet hij `ring`. De ring is een ESP32 om het bord. Tops haalt zijn beeld op via je eigen wifi; er gaat niets naar internet. Koppelen kan met het icoon op Start of bij **Instellingen > Tops Halo**; heeft hij een camera, dan staat daarna **Tellen met Halo** aan. Een adres invullen hoeft niet. Op die pagina zie je de verbinding, de wifi en de camera, en wat je kunt doen als hij niet verbonden is. De pagina en het stipje op Start kijken elke 3 seconden. Met **Kijk mee** zie je wat de camera ziet. Het bord zoekt Tops zelf bij het begin van een potje; lukt dat niet, dan komt het instelscherm. Tops krijgt het ip-adres bij het instellen via bluetooth en zoekt anders op `http://tops-ring.local`. De app op https heeft daarvoor Chrome 142 of nieuwer nodig, die om toestemming vraagt.
 
 De ring moet dit kunnen:
 
@@ -104,7 +112,7 @@ node training/nep-ring.mjs
 npx serve app
 ```
 
-Open Tops op `localhost` en vul bij Tops Halo `localhost:8090` in. Op `http://localhost:8090` gooi je pijlen en zet je de wifi uit en aan. Op deze foto's telt Tops een T12 te veel; dat is de herkenning (zie `training/METINGEN.md`), niet de verbinding.
+Open Tops op `localhost` en tik bij Tops Halo op **Halo is al ingesteld**. Alleen op `localhost` zoekt Tops ook op `localhost:8090`. Op `http://localhost:8090` gooi je pijlen en zet je de wifi uit en aan. Op deze foto's telt Tops een T12 te veel; dat is de herkenning (zie `training/METINGEN.md`), niet de verbinding.
 
 ### Instellen via bluetooth
 
@@ -168,6 +176,7 @@ De netwerken zijn getraind op bijna 45.000 nagespeelde beelden van 1.500 borden,
 | `training/stem-maken.mjs` | De stem van de caller ophalen bij ElevenLabs |
 | `training/ring-tekenen.py` | Het plaatje van de ring renderen met Blender |
 | `training/nep-ring.mjs` | Doet zich op de computer voor als de ring |
+| `training/taal-nakijken.mjs` | Kijkt of elke tekst in de app een Engelse vertaling heeft |
 | `training/start.cjs` | Alles starten; de opdrachten staan bovenin |
 
 #### Modellen en datasets van anderen

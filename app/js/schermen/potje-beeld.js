@@ -6,6 +6,7 @@ import { $, esc, komma, seg } from '../onderdelen/scherm.js';
 import { beweeg, tel, vanaf } from '../onderdelen/beweging.js';
 import { GELUID } from '../onderdelen/geluid.js';
 import { icon } from '../onderdelen/logo-iconen.js';
+import { t } from '../onderdelen/taal.js';
 
 const DOELSPELLEN = ['clock', 'shanghai', 'bobs']; // spellen met een doel per beurt of pijl
 const GELUID_ICOON = { alles: 'microfoon', bel: 'sound', uit: 'mute' };
@@ -23,30 +24,30 @@ function hint(S, { kiest, pakPijlen }) {
   const p = S.players[S.cur];
   const T = S.turn;
   const winnaar = S.legWon != null ? S.players[S.legWon] : null;
-  if (kiest) return '<b>Kies de score</b>';
+  if (kiest) return `<b>${t`Kies de score`}</b>`;
   if (S.winner != null) {
-    if (S.tie) return '<b>Gelijkspel</b>';
+    if (S.tie) return `<b>${t`Gelijkspel`}</b>`;
     if (T.shanghai) return '<b>Shanghai!</b>';
-    return `<b>${winnaar === p ? 'Wint!' : `${esc(winnaar.name)} wint`}</b>`;
+    return `<b>${winnaar === p ? t`Wint!` : t`${esc(winnaar.name)} wint`}</b>`;
   }
-  if (winnaar) return `<b>${winnaar === p ? 'Wint de leg!' : `Leg voor ${esc(winnaar.name)}`}</b>`;
-  if (T.bust) return '<b>Kapot</b>';
+  if (winnaar) return `<b>${winnaar === p ? t`Wint de leg!` : t`Leg voor ${esc(winnaar.name)}`}</b>`;
+  if (T.bust) return `<b>${t`Kapot`}</b>`;
   if (T.done) {
-    if (pakPijlen) return 'Pak je pijlen';
-    return S.mode === 'bobs' && !T.points ? `Min ${S.target * 2}` : 'Beurt klaar';
+    if (pakPijlen) return t`Pak je pijlen`;
+    return S.mode === 'bobs' && !T.points ? t`Min ${S.target * 2}` : t`Beurt klaar`;
   }
   switch (S.mode) {
     case 'x01':
-      if (!p.isIn) return 'Begin met een dubbel';
+      if (!p.isIn) return t`Begin met een dubbel`;
       return S.path ? `<span class="route">${S.path.map(label).join('&ensp;')}</span>` : '';
     case 'clock':
-      return p.t > 20 ? 'Gooi de bull' : `Gooi ${p.t}`;
+      return p.t > 20 ? t`Gooi de bull` : t`Gooi ${p.t}`;
     case 'shanghai':
-      return S.target === 25 ? 'Gooi de bull' : `Gooi ${S.target}`;
+      return S.target === 25 ? t`Gooi de bull` : t`Gooi ${S.target}`;
     case 'bobs':
-      return S.target === 25 ? 'Gooi de bull' : `Gooi dubbel ${S.target}`;
+      return S.target === 25 ? t`Gooi de bull` : t`Gooi dubbel ${S.target}`;
     case 'high':
-      return `Beurt ${S.round} van ${S.cfg.opts.rounds}`;
+      return t`Beurt ${S.round} van ${S.cfg.opts.rounds}`;
     default:
       return '';
   }
@@ -61,19 +62,19 @@ function gemiddelde(S, p) {
   const bezig = aanDeBeurt && !T.done;
   if (mode === 'x01' || mode === 'high') {
     const geteld = darts - (bezig ? T.darts.length : 0);
-    return ['Gem.', geteld ? komma(avg3({ darts: geteld, points: points + (klaar ? T.points : 0) })) : '–'];
+    return [t`Gem.`, geteld ? komma(avg3({ darts: geteld, points: points + (klaar ? T.points : 0) })) : '–'];
   }
   if (mode === 'cricket') {
     const beurten = turns + (klaar ? 1 : 0);
-    return ['Gem.', beurten ? `${komma((marks - (bezig ? T.marks || 0 : 0)) / beurten)}×` : '–'];
+    return [t`Gem.`, beurten ? `${komma((marks - (bezig ? T.marks || 0 : 0)) / beurten)}×` : '–'];
   }
-  return ['Raak', darts ? `${Math.round((hits / darts) * 100)}%` : '–'];
+  return [t`Raak`, darts ? `${Math.round((hits / darts) * 100)}%` : '–'];
 }
 
 function vorigeBeurt(S, p) {
   const vorige = p.last;
   if (!vorige) return '–';
-  if (vorige.bust) return 'Kapot';
+  if (vorige.bust) return t`Kapot`;
   if (S.mode === 'cricket') return `${vorige.marks}×`;
   if (S.mode === 'clock') return `+${vorige.points}`;
   return String(vorige.points).replace('-', '−');
@@ -94,7 +95,7 @@ const cijfer = ([naam, waarde], soort = '') => `<span${klas(soort)}>${naam} <b>$
 
 /** Boven de pijlvakken: sets en legs als die meetellen, gemiddelde en vorige beurt. Elk cijfer krijgt evenveel plek. */
 function cijfersHtml(S, p) {
-  const cijfers = [...gewonnen(S, p), gemiddelde(S, p), ['Vorige', vorigeBeurt(S, p)]];
+  const cijfers = [...gewonnen(S, p), gemiddelde(S, p), [t`Vorige`, vorigeBeurt(S, p)]];
   return `<dl class="cijfer">${cijfers.map(cijferRij).join('')}</dl>`;
 }
 
@@ -103,7 +104,7 @@ function pijlvak(S, i, kies, nieuw) {
   const d = T.darts[i];
   if (!d) return `<div class="slot${i === T.darts.length && !T.done && !kies ? ' straks' : ''}"></div>`;
   return `<button class="slot${d.doubt ? ' doubt' : ''}${nieuw === d ? ' on' : ''}" data-i="${i}" aria-pressed="${d === kies}"
-    aria-label="Pijl ${i + 1}: ${label(d)}${d.doubt ? ', twijfelgeval' : ''}. Aanpassen">${label(d)}</button>`;
+    aria-label="${t`Pijl ${i + 1}: ${t(label(d))}`}${d.doubt ? `, ${t`twijfelgeval`}` : ''}. ${t`Aanpassen`}">${t(label(d))}</button>`;
 }
 
 /** Het gekleurde vlak bovenaan: wie er gooit, zijn score en zijn drie pijlen. */
@@ -113,16 +114,16 @@ export function beurtHtml(S, { kies, nieuw, pakPijlen }) {
   const score = grootCijfer(S, p);
   return `<div class="stralen"></div>
     <header class="top">
-      <button class="icon" id="quit" aria-label="Stoppen">${icon('close')}</button>
+      <button class="icon" id="quit" aria-label="${t`Stoppen`}">${icon('close')}</button>
       <h1 class="who">${naam}</h1>
-      <button class="icon" id="mute" aria-label="Geluid: ${GELUID.find(([stand]) => stand === set.geluid)[1]}">${icon(GELUID_ICOON[set.geluid])}</button>
+      <button class="icon" id="mute" aria-label="${t`Geluid: ${GELUID.find(([stand]) => stand === set.geluid)[1]}`}">${icon(GELUID_ICOON[set.geluid])}</button>
     </header>
     <div class="mid" aria-live="polite"><div class="kern">
       <div class="big num"><span id="stand" aria-hidden="true">${score}</span><span class="sr">${naam}: ${score}</span></div>
       <div class="hint${DOELSPELLEN.includes(S.mode) ? ' groot' : ''}">${hint(S, { kiest: !!kies, pakPijlen })}</div>
     </div></div>
     ${cijfersHtml(S, p)}
-    <ol class="slots" aria-label="Pijlen van deze beurt">${[0, 1, 2].map(i => `<li>${pijlvak(S, i, kies, nieuw)}</li>`).join('')}</ol>`;
+    <ol class="slots" aria-label="${t`Pijlen van deze beurt`}">${[0, 1, 2].map(i => `<li>${pijlvak(S, i, kies, nieuw)}</li>`).join('')}</ol>`;
 }
 
 /* Merken bij cricket: niets, een streep, een kruis en een kruis met een cirkel. */
@@ -145,7 +146,7 @@ function cricketStand(S) {
     </tr>`;
   };
   return `<table class="crick${S.players.length > 3 ? ' vol' : ''}">
-    <thead><tr><td class="kop" aria-hidden="true">${metLegs ? 'Legs' : ''}</td>${CRICKET.map(k => `<th scope="col">${k === 25 ? 'B' : k}</th>`).join('')}<th scope="col"><span class="sr">Punten</span></th></tr></thead>
+    <thead><tr><td class="kop" aria-hidden="true">${metLegs ? 'Legs' : ''}</td>${CRICKET.map(k => `<th scope="col">${k === 25 ? 'B' : k}</th>`).join('')}<th scope="col"><span class="sr">${t`Punten`}</span></th></tr></thead>
     <tbody>${S.players.map(rij).join('')}</tbody>
   </table>`;
 }
@@ -163,20 +164,20 @@ export function standHtml(S) {
 }
 
 const SOORTEN = [
-  [1, 'Enkel'],
-  [2, 'Dubbel'],
-  [3, 'Tripel'],
+  [1, t`Enkel`],
+  [2, t`Dubbel`],
+  [3, t`Tripel`],
 ];
 /** De cijfers om zelf in te voeren. Bij cricket alleen wat meetelt. */
 export function toetsenHtml(mode, soort) {
   const cricket = mode === 'cricket';
   const nummers = cricket ? [20, 19, 18, 17, 16, 15] : Array.from({ length: 20 }, (_, i) => i + 1);
   return `<div class="keys${cricket ? ' acht' : ''}">
-    ${seg('mul', SOORTEN, soort, 'Soort')}
+    ${seg('mul', SOORTEN, soort, t`Soort`)}
     ${nummers.map(n => `<button class="key" data-n="${n}">${n}</button>`).join('')}
     <button class="key" data-n="25">25</button>
     <button class="key" data-n="50">Bull</button>
-    <button class="key mis" id="miss">Mis</button>
+    <button class="key mis" id="miss">${t`Mis`}</button>
   </div>`;
 }
 

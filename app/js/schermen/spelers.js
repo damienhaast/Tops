@@ -4,13 +4,14 @@ import { BOT, botGemiddelde } from '../spel/regels.js';
 import { $, $$, app, bar, bijFormaat, dialog, esc, header, toast } from '../onderdelen/scherm.js';
 import { kort } from '../onderdelen/beweging.js';
 import { icon } from '../onderdelen/logo-iconen.js';
-import { hernoem, isEigen, isIk, isVriend, naamBezet, ontkoppel, toonNaam } from '../account/account.js';
+import { t } from '../onderdelen/taal.js';
+import { hernoem, isEigen, isIk, isVriend, naamBezet, naamloos, ontkoppel, toonNaam } from '../account/account.js';
 import { toestand } from '../account/online.js';
 import { doe, fout, toonNodigUit, vraag, vraagDezelfde, vraagOntkoppel } from './account.js';
 import { gemiddelde } from './statistieken.js';
 
 export const MAX_SPELERS = 6;
-const KLEUREN = ['Rood', 'Groen', 'Bruin', 'Goud', 'Blauw', 'Oranje'];
+const KLEUREN = [t`Rood`, t`Groen`, t`Bruin`, t`Goud`, t`Blauw`, t`Oranje`];
 export const KLEURVOLGORDE = [1, 3, 0, 4, 5, 2]; // eerste speler groen, tweede goud, derde rood
 
 /** De eerste kleur die nog niemand in dit potje heeft. */
@@ -20,8 +21,8 @@ function vrijeKleur() {
 }
 function uitleg(p) {
   const g = gemiddelde(p);
-  const er = { online: ' · online', bezet: ' · speelt nu' }[toestand(p)] || '';
-  return (g ? `Gemiddelde ${g}` : 'Nog geen gemiddelde') + er;
+  const er = { online: ' · online', bezet: ` · ${t`speelt nu`}` }[toestand(p)] || '';
+  return (g ? t`Gemiddelde ${g}` : t`Nog geen gemiddelde`) + er;
 }
 const groep = (kop, spelers) => {
   if (!spelers.length) return '';
@@ -40,15 +41,15 @@ export function toonSpelers(naar = terug) {
   const mensen = db.players.filter(p => p.bot == null);
   const wasOpen = $('.spelers .scroll');
   const gescrold = wasOpen?.scrollTop || 0;
-  app.innerHTML = `<main class="view spelers">${header('Spelers', terug)}
+  app.innerHTML = `<main class="view spelers">${header(t`Spelers`, terug)}
     <div class="scroll"><div class="pad">
-      ${groep('Jij', mensen.filter(isEigen))}
-      ${groep('Vrienden', mensen.filter(p => p.acc && !isEigen(p)))}
-      ${groep('Gasten zonder account', mensen.filter(p => !p.acc))}
+      ${groep(t`Jij`, mensen.filter(isEigen))}
+      ${groep(t`Vrienden`, mensen.filter(p => p.acc && !isEigen(p)))}
+      ${groep(t`Gasten zonder account`, mensen.filter(p => !p.acc))}
     </div></div>
     <footer class="go">
-      <button class="btn quiet" id="new-p">Nieuwe gast</button>
-      <button class="btn quiet" id="nodig">Nodig vriend uit</button>
+      <button class="btn quiet" id="new-p">${t`Nieuwe gast`}</button>
+      <button class="btn quiet" id="nodig">${t`Nodig vriend uit`}</button>
     </footer>
   </main>`;
   $('.spelers .scroll').scrollTop = gescrold;
@@ -61,14 +62,15 @@ export function toonSpelers(naar = terug) {
   $('#nodig').onclick = () => toonNodigUit(null, ververs);
   vraagDezelfde(ververs);
 }
-const ververs = () => {
+/** Tekent de lijst opnieuw als hij in beeld is, bijvoorbeeld omdat er een vriend online komt. */
+export const ververs = () => {
   if ($('.spelers')) toonSpelers();
 };
 
 /** Zijn er al zes spelers? Dan meldt hij dat. */
 export function isVol() {
   const vol = db.setup.ids.length >= MAX_SPELERS;
-  if (vol) toast('Er kunnen zes spelers meedoen');
+  if (vol) toast(t`Er kunnen zes spelers meedoen`);
   return vol;
 }
 /** Naam, kleur of niveau aanpassen. Daarna volgt `klaar`. */
@@ -96,11 +98,11 @@ export function kiesNiveau(oud, klaar) {
   };
   const begin = oud ? botGemiddelde(oud) : BOT.begin;
   const html = `<form class="niveau">
-    <h2 id="sheet-title">Hoe goed is de dartbot?</h2>
+    <h2 id="sheet-title">${t`Hoe goed is de dartbot?`}</h2>
     <output class="num" for="b-gem"></output>
-    <label for="b-gem">Gooit gemiddeld ongeveer dit per beurt</label>
+    <label for="b-gem">${t`Gooit gemiddeld ongeveer dit per beurt`}</label>
     <input type="range" id="b-gem" min="${BOT.min}" max="${BOT.max}" step="${BOT.stap}" value="${begin}">
-    <div class="stack"><button class="btn">${oud ? 'Bewaar' : 'Speel mee'}</button></div>
+    <div class="stack"><button class="btn">${oud ? t`Bewaar` : t`Speel mee`}</button></div>
   </form>`;
   dialog(html, d => {
     const schuif = $('#b-gem', d);
@@ -121,19 +123,19 @@ export function kiesNiveau(oud, klaar) {
 /** Naam en kleur aanpassen, of een nieuwe speler maken als `p` leeg is. De naam van een account past alleen de eigenaar aan. */
 export function bewerkSpeler(p, klaar) {
   let kleur = p?.color ?? vrijeKleur();
-  const delen = `<button type="button" class="btn quiet" id="p-deel">${p && isVriend(p) ? 'Stop met delen' : 'Nodig uit'}</button>`;
-  const weg = `<button type="button" class="btn quiet" id="p-del">${icon('trash')}Verwijder</button>`;
+  const delen = `<button type="button" class="btn quiet" id="p-deel">${p && isVriend(p) ? t`Stop met delen` : t`Nodig uit`}</button>`;
+  const weg = `<button type="button" class="btn quiet" id="p-del">${icon('trash')}${t`Verwijder`}</button>`;
   const vast = !!p?.acc && !isIk(p);
-  const naamVeld = `<label for="p-name">Naam</label>
-    <input type="text" id="p-name" maxlength="18" autocomplete="off" value="${esc(p?.name || '')}">`;
+  const naamVeld = `<label for="p-name">${t`Naam`}</label>
+    <input type="text" id="p-name" maxlength="18" autocomplete="off" value="${p ? esc(naamloos(p) ? toonNaam(p) : p.name) : ''}">`;
   const html = `<form>
-    <h2 id="sheet-title">${vast ? esc(toonNaam(p)) : p ? 'Speler aanpassen' : 'Nieuwe speler'}</h2>
-    ${vast ? '<p>Deze naam hoort bij een account. Alleen de speler zelf kan hem aanpassen.</p>' : naamVeld}
-    <div class="swatches" role="group" aria-label="Kleur">
+    <h2 id="sheet-title">${vast ? esc(toonNaam(p)) : p ? t`Speler aanpassen` : t`Nieuwe speler`}</h2>
+    ${vast ? `<p>${t`Deze naam hoort bij een account. Alleen de speler zelf kan hem aanpassen.`}</p>` : naamVeld}
+    <div class="swatches" role="group" aria-label="${t`Kleur`}">
       ${KLEUREN.map((naam, i) => `<button type="button" class="c${i}" data-c="${i}" aria-label="${naam}"></button>`).join('')}
     </div>
     ${p && !isIk(p) ? delen : ''}
-    <div class="stack">${p && !isEigen(p) ? weg : ''}<button class="btn" id="p-ok">Bewaar speler</button></div>
+    <div class="stack">${p && !isEigen(p) ? weg : ''}<button class="btn" id="p-ok">${t`Bewaar speler`}</button></div>
   </form>`;
   dialog(html, d => {
     const naam = $('#p-name', d);
@@ -157,7 +159,7 @@ export function bewerkSpeler(p, klaar) {
       if (!name) return naam.focus();
       const nieuweNaam = name !== p?.name;
       if (nieuweNaam && !p?.acc && naamBezet(name, p)) {
-        fout('Er is al een speler met deze naam');
+        fout(t`Er is al een speler met deze naam`);
         return naam.focus();
       }
       doe($('#p-ok', d), async () => {
@@ -182,10 +184,10 @@ export function bewerkSpeler(p, klaar) {
 function vraagVerwijderen(p, klaar) {
   const gekoppeld = isVriend(p);
   vraag({
-    titel: `${esc(toonNaam(p))} verwijderen?`,
-    uitleg: `Gespeelde potjes blijven in de geschiedenis staan.${gekoppeld ? ' Nieuwe uitslagen deel je dan niet meer met elkaar.' : ''}`,
-    nee: 'Behoud speler',
-    ja: 'Verwijder speler',
+    titel: t`${esc(toonNaam(p))} verwijderen?`,
+    uitleg: `${t`Gespeelde potjes blijven in de geschiedenis staan.`}${gekoppeld ? ` ${t`Nieuwe uitslagen deel je dan niet meer met elkaar.`}` : ''}`,
+    nee: t`Behoud speler`,
+    ja: t`Verwijder speler`,
     doen: async () => {
       if (gekoppeld) await ontkoppel(p);
       db.players = db.players.filter(q => q !== p);

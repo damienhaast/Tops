@@ -1,31 +1,48 @@
 // Tops Halo, de ring met camera om het bord: het icoon op Start en de pagina om hem te verbinden en te bekijken.
 import { db, save, set } from '../opslag.js';
-import { RING, RingCamera, ringAdres, zoekRing } from '../herkenning/ring.js';
+import { GEEN_ANTWOORD, RING, RingCamera, ringAdres, zoekRing } from '../herkenning/ring.js';
 import { $, app, bar, bijFormaat, esc, header } from '../onderdelen/scherm.js';
-import { beweeg, groeiMee, kort, rustig, vanaf } from '../onderdelen/beweging.js';
-import { kanBluetooth } from '../onderdelen/halo-bluetooth.js';
+import { beweeg, groeiMee, keerTerug, kort, vanaf } from '../onderdelen/beweging.js';
+import { haloWeg, kanBluetooth } from '../onderdelen/halo-bluetooth.js';
 import { icon } from '../onderdelen/logo-iconen.js';
+import { LAND, t } from '../onderdelen/taal.js';
+import { vraag } from './account.js';
 import { zetHaloOpWifi } from './halo-wifi.js';
 import { verlaatPotje } from './potje.js';
 
-export const GEEN_BEELD = 'Geen beeld van Tops Halo. Tops probeert het opnieuw.';
+export const GEEN_BEELD = t`Geen beeld van Tops Halo. Tops probeert het opnieuw.`;
 /** Wat je van een beeldbron moet weten om hem te starten: het adres van de ring, of welke camera. */
 export const bronVan = kind => (kind === 'ring' ? set.ring : db.calib.camera?.device);
 
 // Stopt Halo met zoeken, dan draait het licht nog even door tot het weer bovenaan begint.
 const UITDRAAIEN = 700;
-const STAND = { zoekt: 'Halo zoeken', er: 'Halo verbonden', weg: 'Halo niet verbonden', geen: 'Tops Halo' };
+const STAND = { zoekt: t`Halo zoeken`, er: t`Halo verbonden`, weg: t`Halo niet verbonden`, geen: 'Tops Halo' };
 const wacht = ms => new Promise(klaar => setTimeout(klaar, ms));
 
+/* Wat we op dit toestel van Halo onthouden: op welke wifi hij zit, of hij een camera heeft en wanneer hij er het laatst was. */
+const halo = () => (db.halo ??= {});
+const BEWAAR_GEZIEN = 60e3; // zo vaak bewaren we wanneer hij er was
+
+function noteer(status) {
+  const H = halo();
+  const camera = status.camera !== false;
+  if (camera === H.camera && Date.now() - H.gezien < BEWAAR_GEZIEN) return;
+  Object.assign(H, { camera, gezien: Date.now() });
+  if (!camera && set.input === 'ring') set.input = 'manual';
+  save();
+}
 /** Zoekt de ring op zijn adres. Gaf de router hem een nieuw ip-adres, dan is hij nog te vinden op zijn naam. */
-async function vindRing() {
+async function vindRing(geduld) {
   try {
-    return await zoekRing(set.ring);
+    const status = await zoekRing(set.ring, geduld);
+    noteer(status);
+    return status;
   } catch (e) {
     if (set.ring === RING) throw e;
-    const status = await zoekRing(RING).catch(() => null);
+    const status = await zoekRing(RING, geduld).catch(() => null);
     if (!status) throw e;
     set.ring = RING;
+    noteer(status);
     save();
     return status;
   }
@@ -35,18 +52,25 @@ function onthoud(adres, status) {
   if (!set.ringBekend && status && status.camera !== false) set.input = 'ring';
   set.ring = adres;
   set.ringBekend = true;
+  if (status) noteer(status);
   save();
 }
 
 /* ---------- op Start: is de ring er? ---------- */
 
-const KIJK = 8000; // zo vaak kijken we op Start of de ring er is
+const KIJK = 3000; // zo vaak kijken we op Start of de ring er is
+const GEDULD = 4000; // antwoordt hij dan niet, dan is hij er niet
 let klok;
+let ronde = 0; // telt op bij elke keer kijken, zodat een oud antwoord niet meer telt
+let kijkNu = () => {};
+document.addEventListener('visibilitychange', () => kijkNu());
+addEventListener('online', () => kijkNu());
 /** Icoon van de ring met een stipje: groen is verbonden, rood niet. Zonder stipje heb je nog geen ring gekoppeld. */
 export const ringKnop = () => `<button class="icon ringknop" id="ring-stand">${icon('ring')}</button>`;
 /** Houdt de stip bij zolang Start in beeld is. `terug` gaat naar Start. */
 export function volgRing(terug) {
   clearTimeout(klok);
+  kijkNu = () => {};
   const knop = $('#ring-stand');
   if (!knop) return;
   const toon = stand => {
@@ -54,46 +78,54 @@ export function volgRing(terug) {
     knop.setAttribute('aria-label', STAND[stand]);
   };
   const kijk = async () => {
-    if (!document.hidden) {
-      const er = await vindRing().then(
-        () => true,
-        () => false,
-      );
-      if (!knop.isConnected) return;
-      toon(er ? 'er' : 'weg');
-    }
     clearTimeout(klok);
+    if (document.hidden || !knop.isConnected) return; // terug in beeld kijkt hij meteen weer
+    const deze = ++ronde;
+    const er = await vindRing(GEDULD).then(
+      () => true,
+      () => false,
+    );
+    if (deze !== ronde || !knop.isConnected) return;
+    toon(er ? 'er' : 'weg');
     klok = setTimeout(kijk, KIJK);
   };
   knop.onclick = () => toonRing(terug);
   toon(set.ringBekend ? 'zoekt' : set.input === 'ring' ? 'weg' : 'geen');
   // Nog nooit verbonden: vraag dan niet uit zichzelf om toestemming voor het netwerk.
-  if (set.ringBekend) kijk();
+  if (!set.ringBekend) return;
+  kijkNu = kijk;
+  kijk();
 }
 
 /* ---------- de pagina ---------- */
 
 const OPNIEUW = 3000; // zo vaak kijkt de pagina of de ring er is
+const TRAAG = 1000; // antwoordt hij later dan dit, dan is de verbinding traag
+// Op je eigen computer vindt Tops ook training/nep-ring.mjs.
+const PROEF = location.hostname === 'localhost' ? ['http://localhost:8090'] : [];
 
-const formulier = (bekend, dicht = bekend) => `<form id="r-form" ${dicht ? 'hidden' : ''}>
-    <label for="ring-adres">Adres van Tops Halo</label>
-    <input type="text" id="ring-adres" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(set.ring)}">
-    <button class="btn" id="ring-ok">Verbind</button>
-    ${bekend ? '<button type="button" class="btn quiet" id="r-los">Halo loskoppelen</button>' : ''}
-  </form>`;
+const lijst = tips => `<ul class="tips">${tips.map(tip => `<li>${tip}</li>`).join('')}</ul>`;
+
+/** Nog geen Halo: in drie stappen koppelen, of zoeken op de wifi als hij al is ingesteld. */
 const nieuwHtml = () =>
   kanBluetooth()
-    ? `<p class="stap">Zet Halo aan en houd je telefoon erbij.</p>
-  <button class="btn" id="r-zoek">Zoek Halo</button>
-  <button class="row" id="r-adres" aria-expanded="false"><span>Hij zit al op wifi</span>${icon('chev')}</button>
-  ${formulier(false, true)}`
-    : `<p class="stap">Halo instellen kan met Chrome op Android. Zit hij al op je wifi, vul dan zijn adres in.</p>
-  ${formulier(false)}`;
-const bekendHtml = () => `<label class="row"><span>Tellen met Halo<small>Uit is zelf invoeren</small></span>
+    ? `<h2>${t`Koppel je Halo`}</h2>
+  <ol class="tips">
+    <li>${t`Zet Halo aan. Zijn lampje knippert langzaam.`}</li>
+    <li>${t`Tik op Zoek Halo en kies Tops Halo.`}</li>
+    <li>${t`Kies je wifi en vul het wachtwoord in.`}</li>
+  </ol>
+  <button class="btn" id="r-zoek">${t`Zoek Halo`}</button>
+  <button class="row" id="r-wifi"><span>${t`Halo is al ingesteld`}<small>${t`Zoek hem op je wifi`}</small></span>${icon('chev')}</button>`
+    : `<h2>${t`Koppel je Halo`}</h2>
+  <p class="stap">${t`Halo instellen kan met Chrome op een Android-telefoon. Is dat al gedaan? Dan vindt Tops hem op je wifi.`}</p>
+  <button class="btn" id="r-wifi">${t`Zoek op je wifi`}</button>`;
+const bekendHtml = () => `<dl class="halostand" id="r-info"></dl>
+    <div id="r-hulp" role="status"></div>
+    <label class="row"><span>${t`Tellen met Halo`}<small>${t`Uit is zelf invoeren`}</small></span>
       <input type="checkbox" class="switch" role="switch" id="r-tel" ${set.input === 'ring' ? 'checked' : ''}></label>
-    ${kanBluetooth() ? `<button class="row" id="r-zoek"><span>Andere wifi<small>Houd eerst de knop op Halo drie seconden in</small></span>${icon('chev')}</button>` : ''}
-    <button class="row" id="r-adres" aria-expanded="false"><span>Adres<small>${esc(set.ring)}</small></span>${icon('chev')}</button>
-    ${formulier(true)}`;
+    ${kanBluetooth() ? `<button class="row" id="r-anders"><span>${t`Andere wifi`}<small>${t`Halo opnieuw instellen`}</small></span>${icon('chev')}</button>` : ''}
+    <button class="row" id="r-los"><span>${t`Halo loskoppelen`}</span>${icon('chev')}</button>`;
 
 /** De ring met zijn licht: een boog die rondloopt bij zoeken, per stap verder vult en groen sluit als hij verbonden is. */
 const haloHtml = () => `<div class="halo">
@@ -101,7 +133,7 @@ const haloHtml = () => `<div class="halo">
       <circle class="gloed" r="412" pathLength="100"/>
       <circle class="strip" r="394" pathLength="100"/>
     </svg>
-    <img src="img/ring.webp" width="901" height="967" alt="Een witte ring met camera, powerbank en poten">
+    <img src="img/ring.webp" width="901" height="967" alt="${t`Een witte ring met camera, powerbank en poten`}">
   </div>
   <p class="ringstand" id="r-stand" role="status"></p>`;
 
@@ -117,36 +149,28 @@ export function toonRing(terug, stand) {
   app.innerHTML = `<main class="view ringpagina">${header('Tops Halo', terug)}
     <div class="scroll">
       <div class="beeld" id="r-beeld">${haloHtml()}</div>
-      <section class="paneel" aria-label="Instellingen van Tops Halo">
-        <p class="fout" id="r-fout" hidden></p>
+      <section class="paneel" aria-label="${t`Instellingen van Tops Halo`}">
         <div id="r-inhoud">${bekend ? bekendHtml() : nieuwHtml()}</div>
       </section>
     </div>
-    ${bekend ? '<footer class="go"><button class="btn" id="r-kijk" aria-pressed="false" disabled>Kijk mee</button></footer>' : ''}
+    ${bekend && halo().camera !== false ? `<footer class="go"><button class="btn" id="r-kijk" aria-pressed="false" disabled>${t`Kijk mee`}</button></footer>` : ''}
   </main>`;
   const pagina = $('.ringpagina');
   kort(pagina, stand ? 'verder' : 'in');
-  $('#r-form').onsubmit = e => {
-    e.preventDefault();
-    verbind(pagina, terug);
-  };
-  toonStand(stand || (bekend ? 'zoekt' : 'weg'));
-  if ($('#r-zoek')) $('#r-zoek').onclick = () => stelIn(pagina, terug);
-  if ($('#r-adres')) $('#r-adres').onclick = () => {
-    const open = $('#r-form').hidden;
-    const klaar = groeiMee($('.paneel'), () => ($('#r-form').hidden = !open));
-    $('#r-adres').setAttribute('aria-expanded', open);
-    if (!open) return;
-    vanaf($('#r-form'), { opacity: 0, translate: '0 -10px' }, 240);
-    klaar.then(() => $('#r-form')?.scrollIntoView({ block: 'nearest', behavior: rustig.matches ? 'auto' : 'smooth' }));
-  };
-  if (!bekend) return;
+  if (!bekend) {
+    meld(t`Nog niet gekoppeld`, 'geen');
+    if ($('#r-zoek')) $('#r-zoek').onclick = () => stelIn(pagina, terug);
+    $('#r-wifi').onclick = () => zoekOpWifi(pagina, terug);
+    return;
+  }
+  toonStand(stand || 'zoekt');
   $('#r-tel').onchange = e => {
     set.input = e.target.checked ? 'ring' : 'manual';
     save();
   };
-  $('#r-los').onclick = () => koppelLos(terug);
-  $('#r-kijk').onclick = () => zetKijken(!kijkt());
+  if ($('#r-anders')) $('#r-anders').onclick = () => legKnopUit(pagina, terug);
+  $('#r-los').onclick = () => vraagLos(terug);
+  if ($('#r-kijk')) $('#r-kijk').onclick = () => zetKijken(!kijkt());
   volgPagina(pagina);
 }
 
@@ -173,68 +197,146 @@ function toonStap(html, titel, licht, terug = false) {
   meld(titel, licht);
 }
 
-function toonStand(stand, fout = '', camera = true) {
+/** Hulp als er iets niet lukt: een kop, wat je kunt doen en een knop om het nog eens te proberen. */
+function toonHulp(terug, { message, tips }, tekst, doe) {
+  toonStap(
+    `<h2>${message}</h2>
+    ${lijst(tips)}
+    <button class="btn" id="r-nog">${tekst}</button>
+    <button class="btn quiet" id="r-stop">${t`Annuleer`}</button>`,
+    t`Geen Halo gevonden`,
+    'fout',
+  );
+  $('#r-nog').onclick = doe;
+  $('#r-stop').onclick = () => keerTerug(() => toonRing(terug));
+}
+/** Waarom Halo op je wifi niet antwoordt, en wat je dan kunt doen. */
+function geenContact(fout) {
+  const message = t`Geen contact met Halo`;
+  if (!navigator.onLine) return { message, tips: [t`Je telefoon heeft geen wifi. Zet die eerst aan.`] };
+  if (fout.message !== GEEN_ANTWOORD) return { message, tips: [t(fout.message)] };
+  const { wifi } = halo();
+  return {
+    message,
+    tips: [
+      t`Staat Halo aan?`,
+      wifi ? t`Zit je telefoon op de wifi ${esc(wifi)}?` : t`Zit je telefoon op dezelfde wifi als Halo?`,
+      t`Net aangezet? Wacht een halve minuut.`,
+    ],
+  };
+}
+
+/** Wanneer Halo er het laatst was: een tijd, of een datum als dat niet vandaag was. */
+function laatstGezien() {
+  const { gezien } = halo();
+  if (!gezien) return '–';
+  const dag = new Date(gezien);
+  const vandaag = dag.toDateString() === new Date().toDateString();
+  return vandaag
+    ? dag.toLocaleTimeString(LAND, { hour: '2-digit', minute: '2-digit' })
+    : dag.toLocaleDateString(LAND, { day: 'numeric', month: 'short' });
+}
+/** De stand van Halo in een paar woorden: de verbinding, zijn wifi, en de camera of wanneer hij er het laatst was. */
+function infoHtml(stand, traag) {
+  const { wifi, camera } = halo();
+  const verbinding = { er: traag ? t`Traag` : t`Goed`, weg: t`Geen` }[stand] || t`Zoeken…`;
+  const vakken = [[t`Verbinding`, verbinding, stand]];
+  if (wifi) vakken.push([t`Wifi`, esc(wifi)]);
+  if (stand === 'weg') vakken.push([t`Laatst gezien`, laatstGezien()]);
+  else vakken.push([t`Camera`, camera == null ? '–' : camera ? t`Gereed` : t`Nog niet`]);
+  return vakken.map(([naam, waarde, kleur = '']) => `<div><dt>${naam}</dt><dd data-stand="${kleur}">${waarde}</dd></div>`).join('');
+}
+/** Laat zien hoe het met Halo gaat. `fout` is waarom hij niet antwoordt, `traag` of hij daar lang over deed. */
+function toonStand(stand, { fout, traag = false } = {}) {
+  const vak = $('#r-info');
+  if (!vak) return; // er staat nu een stap van het koppelen
   meld(STAND[stand], stand);
-  if ($('#r-fout').textContent !== fout)
+  const info = infoHtml(stand, traag);
+  const hulp = fout ? lijst([...geenContact(fout).tips, t`Tops blijft zoeken.`]) : '';
+  if (vak.laatst !== info + hulp) {
+    vak.laatst = info + hulp;
     groeiMee($('.paneel'), () => {
-      $('#r-fout').textContent = fout;
-      $('#r-fout').hidden = !fout;
+      vak.innerHTML = info;
+      $('#r-hulp').innerHTML = hulp;
     });
-  if ($('#r-kijk')) $('#r-kijk').disabled = stand !== 'er' || !camera;
-  if ($('#r-tel') && !camera) {
+  }
+  const { camera } = halo();
+  if ($('#r-kijk')) {
+    $('#r-kijk').disabled = stand !== 'er';
+    $('#r-kijk').parentElement.hidden = camera === false;
+  }
+  if (camera === false) {
     $('#r-tel').disabled = true;
-    $('small', $('#r-tel').parentElement).textContent = 'Deze Halo heeft nog geen camera';
+    $('#r-tel').checked = false;
+    $('small', $('#r-tel').parentElement).textContent = t`Deze Halo heeft nog geen camera`;
   }
 }
 const kijkt = () => $('#r-kijk')?.getAttribute('aria-pressed') === 'true';
 function zetKijken(aan) {
+  if (!$('#r-kijk')) return;
   $('#r-kijk').setAttribute('aria-pressed', aan);
-  $('#r-kijk').textContent = aan ? 'Stop met kijken' : 'Kijk mee';
+  $('#r-kijk').textContent = aan ? t`Stop met kijken` : t`Kijk mee`;
 }
 
-/** Kijkt of er op het ingevulde adres een ring is, en onthoudt hem dan. */
-async function verbind(pagina, terug) {
-  const knop = $('#ring-ok');
-  const { licht } = pagina.dataset;
-  knop.disabled = true;
-  toonStand('zoekt');
-  try {
-    const adres = ringAdres($('#ring-adres').value);
-    const status = await zoekRing(adres);
+const KIES_TOESTAAN = () => t`Vraagt je telefoon of Tops op je netwerk mag kijken? Kies dan Toestaan.`;
+
+/** Zoekt een Halo die al op de wifi zit. */
+async function zoekOpWifi(pagina, terug) {
+  pagina.classList.add('instellen');
+  toonStap(`<p class="stap">${KIES_TOESTAAN()}</p>`, STAND.zoekt, 'zoekt');
+  let fout;
+  for (const adres of new Set([set.ring, RING, ...PROEF])) {
+    const status = await zoekRing(adres).catch(e => {
+      fout ??= e;
+    });
     if (!pagina.isConnected) return;
+    if (!status) continue;
     onthoud(adres, status);
-    toonRing(terug, 'er');
-  } catch (e) {
-    if (!pagina.isConnected) return;
-    toonStand(licht, e.message);
-    $('#r-fout').scrollIntoView({ block: 'nearest' });
-    knop.disabled = false;
+    return toonRing(terug, 'er');
   }
+  toonHulp(terug, geenContact(fout), t`Zoek opnieuw`, () => zoekOpWifi(pagina, terug));
+}
+
+/** Een Halo die al een wifi kent, is pas via bluetooth te vinden als hij die eerst vergeet. */
+function legKnopUit(pagina, terug) {
+  zetKijken(false);
+  pagina.classList.add('instellen');
+  toonStap(
+    `<h2>${t`Maak Halo klaar`}</h2>
+    <ol class="tips">
+      <li>${t`Houd de knop op Halo drie seconden in.`}</li>
+      <li>${t`Wacht tot zijn lampje langzaam knippert.`}</li>
+    </ol>
+    <button class="btn" id="r-zoek">${t`Zoek Halo`}</button>
+    <button class="btn quiet" id="r-stop">${t`Annuleer`}</button>`,
+    t`Andere wifi`,
+    'geen',
+  );
+  $('#r-zoek').onclick = () => stelIn(pagina, terug);
+  $('#r-stop').onclick = () => keerTerug(() => toonRing(terug));
 }
 
 /** Zet Halo met bluetooth op de wifi, en wacht tot hij daar antwoordt. */
 async function stelIn(pagina, terug) {
-  const vak = $('#r-inhoud');
-  const oud = vak.innerHTML;
   // Is de pagina al weg, dan hoeft er niets meer in beeld.
   const stap = (...wat) => pagina.isConnected && toonStap(...wat);
   const zeg = (...wat) => pagina.isConnected && meld(...wat);
   pagina.classList.add('instellen');
   try {
-    const { ip, naam } = await zetHaloOpWifi(vak, stap, zeg);
+    const { ip, naam } = await zetHaloOpWifi($('#r-inhoud'), stap, zeg);
     if (!pagina.isConnected) return;
-    toonStap(`<p class="stap">Halo zit op ${esc(naam)} en start nu opnieuw op.</p>`, 'Bijna klaar…', 'zoekt');
+    const uitleg = t`Halo start opnieuw op en gaat naar ${esc(naam)}. Dat duurt ongeveer tien tellen.`;
+    toonStap(`<p class="stap">${uitleg}</p><p class="stap">${KIES_TOESTAAN()}</p>`, t`Bijna klaar…`, 'zoekt');
     const adres = ip ? ringAdres(ip) : RING;
     const status = await wachtOpHalo(adres, pagina);
     if (!pagina.isConnected) return;
+    halo().wifi = naam;
     onthoud(adres, status);
     toonRing(terug, status ? 'er' : 'zoekt');
   } catch (e) {
     if (!pagina.isConnected) return;
-    if (vak.innerHTML !== oud) toonRing(terug, set.ringBekend ? 'zoekt' : 'weg');
-    $('#r-fout').textContent = e.message;
-    $('#r-fout').hidden = false;
-    pagina.classList.remove('instellen');
+    const fout = e.tips ? e : haloWeg();
+    toonHulp(terug, fout, t`Zoek opnieuw`, () => stelIn(pagina, terug));
   }
 }
 /** Opnieuw opstarten duurt een paar tellen. Leeg als hij na een tijd nog niet antwoordt. */
@@ -249,12 +351,22 @@ async function wachtOpHalo(adres, pagina) {
   return null;
 }
 
-function koppelLos(terug) {
-  set.ringBekend = false;
-  if (set.input === 'ring') set.input = 'manual';
-  delete db.calib.ring;
-  save();
-  toonRing(terug, 'weg');
+function vraagLos(terug) {
+  vraag({
+    titel: t`Halo loskoppelen?`,
+    uitleg: t`Je telt je pijlen dan weer zelf. Je kunt Halo later opnieuw koppelen.`,
+    nee: t`Behoud`,
+    ja: t`Koppel los`,
+    doen: async () => {
+      set.ringBekend = false;
+      if (set.input === 'ring') set.input = 'manual';
+      set.ring = RING;
+      delete db.calib.ring;
+      delete db.halo;
+      save();
+    },
+    klaar: () => toonRing(terug),
+  });
 }
 
 /** Houdt de verbinding bij zolang de pagina open is, en laat het beeld zien als je meekijkt. */
@@ -262,13 +374,14 @@ async function volgPagina(pagina) {
   while (pagina.isConnected) {
     if (!document.hidden) {
       try {
-        const { camera } = await vindRing();
+        const begin = performance.now();
+        await vindRing();
         if (!pagina.isConnected) return;
-        if (!pagina.matches('.instellen')) toonStand('er', '', camera !== false);
+        toonStand('er', { traag: performance.now() - begin > TRAAG });
         if (kijkt()) await kijkMee(pagina);
       } catch (e) {
         if (!pagina.isConnected) return;
-        if (!pagina.matches('.instellen')) toonStand('weg', e.message);
+        toonStand('weg', { fout: e });
         zetKijken(false);
       }
     }
@@ -283,13 +396,13 @@ async function kijkMee(pagina) {
   const { canvas } = camera;
   const plek = $('#r-beeld');
   const bezig = () => pagina.isConnected && kijkt();
-  meld('Beeld ophalen…', 'zoekt');
+  meld(t`Beeld ophalen…`, 'zoekt');
   try {
     await camera.start();
     if (!bezig()) return;
     toonStand('er');
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Wat de camera van Tops Halo ziet');
+    canvas.setAttribute('aria-label', t`Wat de camera van Tops Halo ziet`);
     plek.classList.add('kijkt');
     plek.append(canvas);
     // Het beeld gaat open vanuit het midden van de ring.

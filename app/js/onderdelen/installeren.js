@@ -1,5 +1,6 @@
 // Tops op het beginscherm zetten, en een nieuwe versie aanbieden.
 import { $, $$, dialog, toast } from './scherm.js';
+import { t } from './taal.js';
 
 let prompt = null;
 export const installed = () =>
@@ -10,7 +11,7 @@ addEventListener('beforeinstallprompt', e => {
 });
 addEventListener('appinstalled', () => {
   prompt = null;
-  toast('Tops staat op je beginscherm');
+  toast(t`Tops staat op je beginscherm`);
 });
 /** Android: is de app nog met een tijdbalk geïnstalleerd, ga dan bij een tik zelf naar volledig scherm. */
 export function volledigScherm() {
@@ -38,7 +39,7 @@ export function wireInstall() {
           /iPhone|iPad|iPod/.test(navigator.userAgent) ||
           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         dialog(
-          `<h2 id="sheet-title">Tops installeren</h2><p>${ios ? 'Tik in Safari op de deelknop en kies ‘Zet op beginscherm’.' : 'Open het menu van je browser en kies ‘App installeren’ of ‘Toevoegen aan startscherm’.'}</p><button class="btn" data-close>Oké</button>`,
+          `<h2 id="sheet-title">${t`Tops installeren`}</h2><p>${ios ? t`Tik in Safari op de deelknop en kies ‘Zet op beginscherm’.` : t`Open het menu van je browser en kies ‘App installeren’ of ‘Toevoegen aan startscherm’.`}</p><button class="btn" data-close>${t`Oké`}</button>`,
         );
       }),
   );
@@ -47,7 +48,7 @@ export function wireInstall() {
 function werkBij(w) {
   const nu = () => w.postMessage('nu');
   if ($('.home') && !$('#sheet').open) nu();
-  else toast('Er is een nieuwe versie van Tops', 'Werk bij', nu);
+  else toast(t`Er is een nieuwe versie van Tops`, t`Werk bij`, nu);
 }
 export function volgUpdates() {
   if (!('serviceWorker' in navigator)) return;

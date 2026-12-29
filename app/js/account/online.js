@@ -3,7 +3,8 @@ import { db } from '../opslag.js';
 import { vraag } from './account.js';
 import { naarWorpen, vanWorpen } from './gedeeld.js';
 
-const TEKEN = 10e3; // zo vaak laten we weten dat we er zijn
+const TEKEN = 10e3; // zo vaak laten we weten dat we er zijn, en kijken we wie er is
+const TEKEN_STIP = 5e3; // als de stippen van je vrienden in beeld zijn
 const TEKEN_POTJE = 30e3;
 const KIJK = 1300; // zo vaak kijken we naar de worpen van de ander
 const KIJK_ZELF = 2500; // en als we zelf aan de beurt zijn
@@ -21,6 +22,10 @@ export function toestand(p) {
   return aanwezig.get(p.acc) ? 'bezet' : 'online';
 }
 const inPotje = () => !!document.querySelector('.game');
+function pauze() {
+  if (inPotje()) return TEKEN_POTJE;
+  return document.querySelector('.home, .spelers') ? TEKEN_STIP : TEKEN;
+}
 
 async function geefTeken() {
   clearTimeout(klok);
@@ -39,16 +44,17 @@ async function geefTeken() {
   const veranderd = JSON.stringify([...aanwezig]) !== oud;
   document.dispatchEvent(new CustomEvent('online', { detail: { veranderd, uitdaging } }));
   clearTimeout(klok);
-  klok = setTimeout(geefTeken, inPotje() ? TEKEN_POTJE : TEKEN);
+  klok = setTimeout(geefTeken, pauze());
 }
 /** Meteen een teken geven, bijvoorbeeld als er een potje begint of net iemand is gekoppeld. */
 export const meldNu = () => void geefTeken();
 export function volgOnline() {
   geefTeken();
+  addEventListener('online', geefTeken);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return geefTeken();
     clearTimeout(klok);
-    if (db.account && !inPotje()) vraag('online', { weg: true }).catch(() => {});
+    if (db.account && !inPotje()) vraag('online', { weg: true }, true).catch(() => {});
   });
 }
 

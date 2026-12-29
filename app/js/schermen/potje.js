@@ -10,6 +10,7 @@ import { boardLaag, boardSVG } from '../onderdelen/dartbord.js';
 import { naamStuk, scoreStuk } from '../onderdelen/caller.js';
 import { GELUID, klank, stil, wekGeluid, wekStem, zeg } from '../onderdelen/geluid.js';
 import { icon, mark } from '../onderdelen/logo-iconen.js';
+import { t } from '../onderdelen/taal.js';
 import { deelPotje, toonNaam } from '../account/account.js';
 import { kaleWorpen } from '../account/gedeeld.js';
 import { meldNu, stopDuel, volgDuel } from '../account/online.js';
@@ -76,7 +77,7 @@ export async function naarPotje(cfg, events, ingooien = !events.length) {
   wekStem();
   const kind = set.input;
   if (kind === 'manual') return speel(cfg, events, ingooien);
-  app.innerHTML = `<main class="view wacht">${mark()}<h1>Bord zoeken…</h1></main>`;
+  app.innerHTML = `<main class="view wacht">${mark()}<h1>${t`Bord zoeken…`}</h1></main>`;
   try {
     await Cam.start(kind, bronVan(kind));
     if (await Cam.restore(db.calib[kind])) {
@@ -115,12 +116,12 @@ function vraagStoppen() {
     return toonStart();
   }
   dialog(
-    `<h2 id="sheet-title">Potje stoppen?</h2>
-    <p>Bewaar je het potje, dan kun je het later hervatten.</p>
+    `<h2 id="sheet-title">${t`Potje stoppen?`}</h2>
+    <p>${t`Bewaar je het potje, dan kun je het later hervatten.`}</p>
     <div class="stack">
-      <button class="btn quiet" id="q-del">Gooi weg</button>
-      <button class="btn quiet" id="q-keep">Bewaar</button>
-      <button class="btn" data-close>Speel door</button>
+      <button class="btn quiet" id="q-del">${t`Gooi weg`}</button>
+      <button class="btn quiet" id="q-keep">${t`Bewaar`}</button>
+      <button class="btn" data-close>${t`Speel door`}</button>
     </div>`,
     d => {
       $('#q-del', d).onclick = () => {
@@ -140,11 +141,11 @@ function vraagStoppen() {
 function vraagStoppenOnline() {
   const { duel } = G.cfg;
   dialog(
-    `<h2 id="sheet-title">Potje stoppen?</h2>
-    <p>Het potje stopt dan voor jullie allebei.</p>
+    `<h2 id="sheet-title">${t`Potje stoppen?`}</h2>
+    <p>${t`Het potje stopt dan voor jullie allebei.`}</p>
     <div class="stack">
-      <button class="btn quiet" id="q-stop">Stop potje</button>
-      <button class="btn" data-close>Speel door</button>
+      <button class="btn quiet" id="q-stop">${t`Stop potje`}</button>
+      <button class="btn" data-close>${t`Speel door`}</button>
     </div>`,
     d => {
       $('#q-stop', d).onclick = () => {
@@ -383,7 +384,7 @@ function volgAnder() {
       if (dit.S.winner != null) return;
       const { name } = dit.cfg.players[1 - dit.cfg.duel.ik];
       vergeetOnline();
-      if (doorAnder) toast(`${name} is gestopt`);
+      if (doorAnder) toast(t`${name} is gestopt`);
     }),
   });
   meldNu();
@@ -413,22 +414,22 @@ function wachtHtml() {
   const { S } = G;
   const vak = (kop, tekst) => `<div class="wachten" role="status"><b>${kop}</b><span>${tekst}</span></div>`;
   if (G.ingooien) {
-    const uitleg = G.cam ? 'Haal daarna je pijlen uit het bord en tik op Begin.' : 'Tik op Begin als je klaar bent.';
-    return vak('Gooi eerst in', `Deze pijlen tellen nog niet. ${uitleg}`);
+    const uitleg = G.cam ? t`Haal daarna je pijlen uit het bord en tik op Begin.` : t`Tik op Begin als je klaar bent.`;
+    return vak(t`Gooi eerst in`, `${t`Deze pijlen tellen nog niet.`} ${uitleg}`);
   }
-  if (S.winner != null) return vak(`${esc(S.players[S.winner].name)} wint`, 'Zo zie je de uitslag');
-  if (S.legWon != null) return vak(`${esc(S.players[S.legWon].name)} wint de leg`, 'Zo begint de volgende');
+  if (S.winner != null) return vak(t`${esc(S.players[S.winner].name)} wint`, t`Zo zie je de uitslag`);
+  if (S.legWon != null) return vak(t`${esc(S.players[S.legWon].name)} wint de leg`, t`Zo begint de volgende`);
   const naam = esc(S.players[S.cur].name);
   const uitleg = {
-    goed: 'Je ziet elke pijl meteen',
-    weg: `${naam} is er even niet. Je kunt wachten of stoppen.`,
-    los: 'Geen verbinding. Tops probeert het opnieuw.',
+    goed: t`Je ziet elke pijl meteen`,
+    weg: t`${naam} is er even niet. Je kunt wachten of stoppen.`,
+    los: t`Geen verbinding. Tops probeert het opnieuw.`,
   };
-  return vak(`${naam} gooit`, uitleg[G.lijn]);
+  return vak(t`${naam} gooit`, uitleg[G.lijn]);
 }
 function toonWachten() {
   if (moetWachten()) $('#panel').innerHTML = wachtHtml();
-  else if (G.lijn === 'los') toast('Geen verbinding. Je worpen gaan straks mee.');
+  else if (G.lijn === 'los') toast(t`Geen verbinding. Je worpen gaan straks mee.`);
 }
 
 /* ---------- geluid ---------- */
@@ -469,7 +470,7 @@ function wisselGeluid() {
   set.geluid = stand;
   save();
   stil();
-  toast(`Geluid: ${naam[0].toLowerCase()}${naam.slice(1)}`);
+  toast(t`Geluid: ${naam[0].toLowerCase()}${naam.slice(1)}`);
   klank('beurt', G.S.cur);
   render();
 }
@@ -482,15 +483,15 @@ function speel(cfg, events, ingooien = false) {
   G = { cfg, events, S: compute(cfg, events), hold: false, cam, tab, state: 'start', ingooien };
   const invoer = (tab, naam, beeld) => `<button data-t="${tab}" aria-label="${naam}">${icon(beeld)}</button>`;
   app.innerHTML = `<main class="view game">
-    <section class="field now" id="now" aria-label="Aan de beurt"></section>
-    <section class="others" id="others" aria-label="Stand"></section>
-    <section class="panel" id="panel" aria-label="Pijlen invoeren"></section>
+    <section class="field now" id="now" aria-label="${t`Aan de beurt`}"></section>
+    <section class="others" id="others" aria-label="${t`Stand`}"></section>
+    <section class="panel" id="panel" aria-label="${t`Pijlen invoeren`}"></section>
     <footer class="acts">
-      <div class="sw" role="group" aria-label="Invoer">
-        ${cam ? invoer('cam', 'Camera', 'cam') : ''}${invoer('board', 'Bord', 'board')}${invoer('keys', 'Cijfers', 'keys')}
+      <div class="sw" role="group" aria-label="${t`Invoer`}">
+        ${cam ? invoer('cam', 'Camera', 'cam') : ''}${invoer('board', t`Bord`, 'board')}${invoer('keys', t`Cijfers`, 'keys')}
       </div>
-      <button class="btn quiet undo" id="undo" aria-label="Ongedaan maken">${icon('undo')}</button>
-      <button class="btn" id="next">Volgende</button>
+      <button class="btn quiet undo" id="undo" aria-label="${t`Ongedaan maken`}">${icon('undo')}</button>
+      <button class="btn" id="next">${t`Volgende`}</button>
     </footer>
   </main>`;
   $('.sw').onclick = e => {
@@ -541,7 +542,7 @@ function render(nieuw) {
   $('.acts').classList.toggle('ander', !G.ingooien && magStoppen());
   $('.acts').classList.toggle('ingooien', G.ingooien);
   terug.innerHTML = icon(kies ? 'trash' : 'undo');
-  terug.setAttribute('aria-label', kies ? 'Pijl verwijderen' : 'Ongedaan maken');
+  terug.setAttribute('aria-label', kies ? t`Pijl verwijderen` : t`Ongedaan maken`);
 
   if (moetWachten()) return toonWachten();
   if ($('.wachten')) toonInvoer();
@@ -554,11 +555,11 @@ function render(nieuw) {
 }
 const magStoppen = () => anderGooit() && G.S.winner == null;
 function volgendeTekst() {
-  if (G.ingooien) return 'Begin';
-  if (magStoppen()) return 'Stop potje';
-  if (G.kies) return 'Laat staan';
-  if (G.S.winner != null) return 'Uitslag';
-  return G.S.legWon != null ? 'Volgende leg' : 'Volgende';
+  if (G.ingooien) return t`Begin`;
+  if (magStoppen()) return t`Stop potje`;
+  if (G.kies) return t`Laat staan`;
+  if (G.S.winner != null) return t`Uitslag`;
+  return G.S.legWon != null ? t`Volgende leg` : t`Volgende`;
 }
 
 /* ---------- invoer: bord en cijfers ---------- */
@@ -597,7 +598,7 @@ function tekenBord(nieuw) {
     if (!db.tipLoep) {
       db.tipLoep = true;
       save();
-      toast('Sleep over het bord om precies te kiezen');
+      toast(t`Sleep over het bord om precies te kiezen`);
     }
   }
   if (nieuw) {
@@ -670,7 +671,7 @@ function toonCamerabeeld() {
     <canvas width="${r.w}" height="${r.h}"></canvas>
     <svg id="lo" viewBox="0 0 ${r.w} ${r.h}" preserveAspectRatio="xMidYMid slice"></svg>
     <div class="st" id="st" role="status"></div>
-    ${Cam.canTorch ? `<button class="torch" id="g-torch" aria-label="Flits" aria-pressed="${Cam.torch}">${icon('flash')}</button>` : ''}
+    ${Cam.canTorch ? `<button class="torch" id="g-torch" aria-label="${t`Flits`}" aria-pressed="${Cam.torch}">${icon('flash')}</button>` : ''}
   </div>`;
   if (Cam.canTorch) $('#g-torch').onclick = vraagFlits;
   tekenBeeld();
@@ -681,7 +682,7 @@ function toonCamerabeeld() {
 function vraagFlits() {
   if (!pijlenInBord()) return wisselFlits();
   G.flash = !G.flash;
-  toast(G.flash ? 'De flits wisselt zodra je je pijlen hebt gepakt' : 'De flits blijft zoals hij is');
+  toast(G.flash ? t`De flits wisselt zodra je je pijlen hebt gepakt` : t`De flits blijft zoals hij is`);
 }
 async function wisselFlits() {
   await Cam.setTorch(!Cam.torch);
@@ -725,10 +726,10 @@ function toonStatus() {
 }
 function statusTekst() {
   if (Cam.geenBeeld) return GEEN_BEELD;
-  if (computerGooit()) return 'De computer gooit';
-  if (G.state === 'blocked') return 'Wacht tot het bord vrij is';
+  if (computerGooit()) return t`De computer gooit`;
+  if (G.state === 'blocked') return t`Wacht tot het bord vrij is`;
   if (G.S.turn.done && pijlenInBord()) return '';
-  if (G.state === 'motion') return 'Beweging…';
-  if (G.state === 'start') return 'Bord inlezen…';
-  return 'Klaar voor je worp';
+  if (G.state === 'motion') return t`Beweging…`;
+  if (G.state === 'start') return t`Bord inlezen…`;
+  return t`Klaar voor je worp`;
 }

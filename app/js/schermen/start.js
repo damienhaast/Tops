@@ -5,6 +5,7 @@ import { $, $$, app, bar, bijFormaat, dialog, esc } from '../onderdelen/scherm.j
 import { VEER, kort, plek, schuif, vanaf, rustig } from '../onderdelen/beweging.js';
 import { carrousel } from '../onderdelen/carrousel.js';
 import { icon, logo } from '../onderdelen/logo-iconen.js';
+import { t } from '../onderdelen/taal.js';
 import { isEigen, isIk, isVriend, toonNaam } from '../account/account.js';
 import { meldNu, toestand } from '../account/online.js';
 import { toonNodigUit, vraagDezelfde } from './account.js';
@@ -17,7 +18,7 @@ import { toonStatistieken } from './statistieken.js';
 import { vraagPotje } from './uitdagen.js';
 
 const SPELLEN = Object.keys(MODES);
-const spelNaam = m => (m === 'x01' ? String(db.setup.opts.x01.start) : MODES[m].name);
+const spelNaam = m => (m === 'x01' ? String(db.setup.opts.x01.start) : t(MODES[m].name));
 let pasTitels = () => {}; // past de titels opnieuw in het vlak
 
 export function toonStart() {
@@ -27,26 +28,26 @@ export function toonStart() {
   if (!s.ids.length && db.players[0]) s.ids = [(db.players.find(isEigen) || db.players[0]).id];
 
   app.innerHTML = `<main class="view home">
-    <section class="field vilt" aria-label="Spel kiezen">
+    <section class="field vilt" aria-label="${t`Spel kiezen`}">
       <div class="stralen"></div>
       <header class="top">
         <h1 class="logo">${logo()}</h1>
         ${ringKnop()}
-        <button class="icon" id="to-stats" aria-label="Statistieken">${icon('stats')}</button>
-        <button class="icon" id="to-set" aria-label="Instellingen">${icon('gear')}</button>
+        <button class="icon" id="to-stats" aria-label="${t`Statistieken`}">${icon('stats')}</button>
+        <button class="icon" id="to-set" aria-label="${t`Instellingen`}">${icon('gear')}</button>
       </header>
-      <div class="modes" id="modes" role="group" tabindex="0" aria-label="Veeg om een spel te kiezen">
+      <div class="modes" id="modes" role="group" tabindex="0" aria-label="${t`Veeg om een spel te kiezen`}">
         ${SPELLEN.map(m => `<b class="num">${spelNaam(m)}</b>`).join('')}
       </div>
       <p class="about" id="about"></p>
       <div class="stippen" id="stippen" aria-hidden="true">${'<span></span>'.repeat(SPELLEN.length)}</div>
     </section>
-    <div class="spellen" id="tabs" role="group" aria-label="Spel">
-      ${SPELLEN.map(m => `<button data-m="${m}">${MODES[m].title}</button>`).join('')}
+    <div class="spellen" id="tabs" role="group" aria-label="${t`Spel`}">
+      ${SPELLEN.map(m => `<button data-m="${m}">${t(MODES[m].title)}</button>`).join('')}
     </div>
     <div class="scroll"><section class="pad" id="setup" aria-labelledby="meedoen"></section></div>
     <footer class="go">
-      ${db.live ? '<button class="btn quiet" id="resume">Hervat potje</button>' : ''}
+      ${db.live ? `<button class="btn quiet" id="resume">${t`Hervat potje`}</button>` : ''}
       <button class="btn" id="start">Start</button>
     </footer>
   </main>`;
@@ -83,7 +84,7 @@ function toonSpel() {
   const namen = $('#tabs');
   const van = plek($('[aria-pressed=true]', namen));
   bar('start');
-  $('#about').textContent = MODES[mode].text;
+  $('#about').textContent = t(MODES[mode].text);
   $$('#stippen span').forEach((stip, i) => stip.classList.toggle('aan', SPELLEN[i] === mode));
   for (const knop of $$('button', namen)) knop.setAttribute('aria-pressed', knop.dataset.m === mode);
   const gekozen = $('[aria-pressed=true]', namen);
@@ -101,18 +102,18 @@ function toonMeedoen() {
     const naam = esc(toonNaam(p));
     const aan = s.ids.includes(p.id);
     const er = toestand(p);
-    const status = er === 'bezet' ? ', speelt nu een potje' : er ? ', online' : '';
+    const status = er === 'bezet' ? `, ${t`speelt nu een potje`}` : er ? ', online' : '';
     return `<li><button class="cirkel c${p.color}" data-id="${p.id}" aria-pressed="${aan}" aria-label="${naam}${status}">
-      <span class="rond">${p.bot != null ? icon('robot') : esc([...p.name][0].toUpperCase())}</span>
+      <span class="rond">${p.bot != null ? icon('robot') : esc([...toonNaam(p)][0].toUpperCase())}</span>
       <b${er ? ` class="${er}"` : ''}>${p.bot != null ? `Bot ${botGemiddelde(p)}` : naam}</b>${online === p ? '<small>online</small>' : ''}
     </button></li>`;
   };
-  const bot = `<li><button class="cirkel" id="bot" aria-label="Dartbot erbij"><span class="rond">${icon('robot')}</span><b>Dartbot</b></button></li>`;
+  const bot = `<li><button class="cirkel" id="bot" aria-label="${t`Dartbot erbij`}"><span class="rond">${icon('robot')}</span><b>Dartbot</b></button></li>`;
   const gescrold = $('.cirkels')?.scrollLeft || 0;
-  $('#setup').innerHTML = `<div class="kop"><h2 id="meedoen">Wie speelt mee?</h2><button id="nieuw">${icon('plus')}Nieuw</button></div>
+  $('#setup').innerHTML = `<div class="kop"><h2 id="meedoen">${t`Wie speelt mee?`}</h2><button id="nieuw">${icon('plus')}${t`Nieuw`}</button></div>
     <ul class="cirkels">${opVolgorde().map(cirkel).join('')}${bot}</ul>
     <button class="regelknop" id="regels">
-      <span>Spelregels<small id="regels-uit">${samenvatting()}</small></span>${icon('chev')}
+      <span>${t`Spelregels`}<small id="regels-uit">${samenvatting()}</small></span>${icon('chev')}
     </button>`;
   $('.cirkels').scrollLeft = gescrold;
   for (const knop of $$('[data-id]')) bindCirkel(knop);
@@ -152,7 +153,7 @@ function toonKnop(online) {
   }
   const er = toestand(online);
   const naam = toonNaam(online);
-  knop.textContent = er === 'online' ? `Daag ${naam} uit` : er ? `${naam} speelt nu` : `${naam} is offline`;
+  knop.textContent = er === 'online' ? t`Daag ${naam} uit` : er ? t`${naam} speelt nu` : t`${naam} is offline`;
   knop.disabled = er !== 'online';
   knop.onclick = () => vraagPotje(online, { mode, opts: opts[mode] });
 }
@@ -206,10 +207,10 @@ function kiesHier(p) {
 function vraagWaar(p) {
   const s = db.setup;
   const bezet = toestand(p) === 'bezet';
-  const html = `<h2 id="sheet-title">Waar speelt ${esc(toonNaam(p))}?</h2>
+  const html = `<h2 id="sheet-title">${t`Waar speelt ${esc(toonNaam(p))}?`}</h2>
     <div class="keuzes">
-      <button id="k-hier">Hier<small>Op hetzelfde bord</small></button>
-      <button id="k-online" ${bezet ? 'disabled' : ''}>Online<small>${bezet ? 'Speelt nu een potje' : 'Ieder op zijn eigen bord, met z’n tweeën'}</small></button>
+      <button id="k-hier">${t`Hier`}<small>${t`Op hetzelfde bord`}</small></button>
+      <button id="k-online" ${bezet ? 'disabled' : ''}>Online<small>${bezet ? t`Speelt nu een potje` : t`Ieder op zijn eigen bord, met z’n tweeën`}</small></button>
     </div>`;
   dialog(html, d => {
     $('#k-hier', d).onclick = () => {
@@ -227,10 +228,10 @@ function vraagWaar(p) {
   });
 }
 function vraagNieuw() {
-  const html = `<h2 id="sheet-title">Wie wil je toevoegen?</h2>
+  const html = `<h2 id="sheet-title">${t`Wie wil je toevoegen?`}</h2>
     <div class="keuzes">
-      <button id="k-vriend">Vriend met account<small>Laat een code scannen of stuur een link</small></button>
-      <button id="k-gast">Gast<small>Zonder account, alleen op deze telefoon</small></button>
+      <button id="k-vriend">${t`Vriend met account`}<small>${t`Laat een code scannen of stuur een link`}</small></button>
+      <button id="k-gast">${t`Gast`}<small>${t`Zonder account, alleen op deze telefoon`}</small></button>
     </div>`;
   dialog(html, d => {
     $('#k-vriend', d).onclick = () => toonNodigUit(null, ververStart);

@@ -3,6 +3,7 @@ import { db, save, set } from '../opslag.js';
 import { MODES } from '../spel/regels.js';
 import { $, app, bar, bijFormaat, header, onSeg, onStep, rij, seg, stepper } from '../onderdelen/scherm.js';
 import { kort } from '../onderdelen/beweging.js';
+import { t } from '../onderdelen/taal.js';
 import { beginPotje } from './potje.js';
 import { toonStart } from './start.js';
 
@@ -11,58 +12,58 @@ const zelfde = waarden => waarden.map(v => [v, v]);
 const KEUZES = {
   start: zelfde([101, 301, 501, 701]),
   out: [
-    ['double', 'Dubbel'],
+    ['double', t`Dubbel`],
     ['master', 'Master'],
-    ['straight', 'Vrij'],
+    ['straight', t`Vrij`],
   ],
   in: [
-    ['straight', 'Vrij'],
-    ['double', 'Dubbel'],
+    ['straight', t`Vrij`],
+    ['double', t`Dubbel`],
   ],
   variant: [
-    ['normal', 'Voor jezelf'],
-    ['cut', 'Voor de rest'],
+    ['normal', t`Voor jezelf`],
+    ['cut', t`Voor de rest`],
   ],
   jump: [
-    [false, 'Eén stap'],
-    [true, 'Sprong'],
+    [false, t`Eén stap`],
+    [true, t`Sprong`],
   ],
 };
 const RONDES = { shanghai: zelfde([7, 10, 20]), high: zelfde([5, 10, 20]) };
 const TELLEN = [
-  ['manual', 'Zelf'],
+  ['manual', t`Zelf`],
   ['camera', 'Camera'],
   ['ring', 'Halo'],
 ];
 const TELLEN_UITLEG = {
-  manual: 'Op het bord of cijfers',
-  camera: 'Telt je pijlen vanzelf',
-  ring: 'Met Tops Halo om je bord',
+  manual: t`Op het bord of cijfers`,
+  camera: t`Telt je pijlen vanzelf`,
+  ring: t`Met Tops Halo om je bord`,
 };
-const TELLEN_KORT = { manual: 'zelf tellen', camera: 'camera telt', ring: 'Halo telt' };
-const UITGOOIEN_KORT = { double: 'Dubbel uit', master: 'Master uit', straight: 'Vrij uit' };
+const TELLEN_KORT = { manual: t`zelf tellen`, camera: t`camera telt`, ring: t`Halo telt` };
+const UITGOOIEN_KORT = { double: t`Dubbel uit`, master: t`Master uit`, straight: t`Vrij uit` };
 
 /** De gekozen regels van een spel in een paar woorden. */
 function regelsKort(mode, o) {
-  const legs = o.legs > 1 ? `eerste tot ${o.legs} legs` : '1 leg';
+  const legs = o.legs > 1 ? t`eerste tot ${o.legs} legs` : '1 leg';
   switch (mode) {
     case 'x01':
-      return [UITGOOIEN_KORT[o.out], o.in === 'double' && 'dubbel in', legs, o.sets > 1 && `${o.sets} sets`];
+      return [UITGOOIEN_KORT[o.out], o.in === 'double' && t`dubbel in`, legs, o.sets > 1 && `${o.sets} sets`];
     case 'cricket':
-      return [o.variant === 'cut' ? 'Punten voor de rest' : 'Punten voor jezelf', legs];
+      return [o.variant === 'cut' ? t`Punten voor de rest` : t`Punten voor jezelf`, legs];
     case 'clock':
-      return [o.jump ? 'Met sprongen' : 'Eén stap per keer', legs];
+      return [o.jump ? t`Met sprongen` : t`Eén stap per keer`, legs];
     case 'shanghai':
-      return [`${o.rounds} rondes`];
+      return [t`${o.rounds} rondes`];
     case 'high':
-      return [`${o.rounds} beurten`];
+      return [t`${o.rounds} beurten`];
     default:
       return [];
   }
 }
 /** Het spel met zijn regels, zoals '501, dubbel uit, 1 leg'. */
 export function spelKort({ mode, opts }) {
-  const naam = mode === 'x01' ? String(opts.start) : MODES[mode].title;
+  const naam = mode === 'x01' ? String(opts.start) : t(MODES[mode].title);
   const regels = regelsKort(mode, opts).filter(Boolean).join(', ');
   return regels ? `${naam}, ${regels[0].toLowerCase()}${regels.slice(1)}` : naam;
 }
@@ -76,27 +77,27 @@ export function samenvatting() {
 function regelRijen(mode, o) {
   const keuze = (regel, naam, uitleg, opties = KEUZES[regel]) =>
     rij(naam, seg(`o-${regel}`, opties, o[regel], naam), uitleg);
-  const aantal = (regel, naam) => rij(naam, stepper(`o-${regel}`, o[regel], naam), 'Eerste tot dit aantal');
+  const aantal = (regel, naam) => rij(naam, stepper(`o-${regel}`, o[regel], naam), t`Eerste tot dit aantal`);
   switch (mode) {
     case 'x01':
       return [
-        keuze('start', 'Startscore'),
-        keuze('out', 'Uitgooien'),
-        keuze('in', 'Ingooien'),
-        aantal('legs', 'Legs per set'),
+        keuze('start', t`Startscore`),
+        keuze('out', t`Uitgooien`),
+        keuze('in', t`Ingooien`),
+        aantal('legs', t`Legs per set`),
         aantal('sets', 'Sets'),
       ];
     case 'cricket':
       return [
-        keuze('variant', 'Punten', o.variant === 'cut' ? 'Laagste score wint' : 'Hoogste score wint'),
+        keuze('variant', t`Punten`, o.variant === 'cut' ? t`Laagste score wint` : t`Hoogste score wint`),
         aantal('legs', 'Legs'),
       ];
     case 'clock':
-      return [keuze('jump', 'Dubbel en tripel', 'Sprong: dubbel is twee stappen, tripel drie'), aantal('legs', 'Legs')];
+      return [keuze('jump', t`Dubbel en tripel`, t`Sprong: dubbel is twee stappen, tripel drie`), aantal('legs', 'Legs')];
     case 'shanghai':
-      return [keuze('rounds', 'Rondes', '', RONDES.shanghai)];
+      return [keuze('rounds', t`Rondes`, '', RONDES.shanghai)];
     case 'high':
-      return [keuze('rounds', 'Beurten', '', RONDES.high)];
+      return [keuze('rounds', t`Beurten`, '', RONDES.high)];
     default:
       return [];
   }
@@ -112,10 +113,10 @@ export function toonSpelregels() {
   const { mode, opts, ids } = db.setup;
   bar();
   bijFormaat(null);
-  app.innerHTML = `<main class="view regels">${header(mode === 'x01' ? 'Spelregels' : MODES[mode].title, toonStart)}
+  app.innerHTML = `<main class="view regels">${header(mode === 'x01' ? t`Spelregels` : t(MODES[mode].title), toonStart)}
     <div class="scroll"><div class="pad" id="rijen"></div></div>
     <footer class="go">
-      <button class="btn quiet" id="r-klaar">Klaar</button>
+      <button class="btn quiet" id="r-klaar">${t`Klaar`}</button>
       <button class="btn" id="start">Start</button>
     </footer>
   </main>`;
@@ -126,7 +127,7 @@ export function toonSpelregels() {
   vulRijen(mode, opts[mode]);
 }
 function vulRijen(mode, o) {
-  const tellen = rij('Tellen', seg('o-input', TELLEN, set.input, 'Tellen'), TELLEN_UITLEG[set.input]);
+  const tellen = rij(t`Tellen`, seg('o-input', TELLEN, set.input, t`Tellen`), TELLEN_UITLEG[set.input]);
   $('#rijen').innerHTML = [...regelRijen(mode, o), tellen].join('');
   for (const regel of ['start', 'out', 'in', 'variant', 'jump', 'rounds']) {
     onSeg(`o-${regel}`, tekst => {

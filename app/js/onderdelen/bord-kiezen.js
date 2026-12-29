@@ -4,6 +4,7 @@ import { set } from '../opslag.js';
 import { label, scoreAt } from '../spel/bord.js';
 import { beweeg } from './beweging.js';
 import { echtePlek, tikPlek, vakVorm } from './dartbord.js';
+import { t } from './taal.js';
 
 const LOEP = 148; // doorsnee van het vergrootglas in px, net als in style.css
 const ZOOM = 2.2;
@@ -76,7 +77,7 @@ export function bindBoard(box, gekozen, mag = () => true) {
     const { punt, worp, buiten } = greep;
     const half = LOEP / 2 / svg.getScreenCTM().a / ZOOM;
     beeld.setAttribute('viewBox', `${punt.x - half} ${punt.y - half} ${half * 2} ${half * 2}`);
-    naam.textContent = buiten ? 'Niet tellen' : label(worp.d);
+    naam.textContent = buiten ? t`Niet tellen` : t(label(worp.d));
     onder.style.opacity = buiten ? 0 : '';
     loep.classList.toggle('buiten', buiten);
     loep.classList.add('open');

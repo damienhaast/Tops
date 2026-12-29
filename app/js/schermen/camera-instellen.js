@@ -8,9 +8,10 @@ import { $, app, bar, bijFormaat, esc, header, komma, toast } from '../onderdele
 import { kort } from '../onderdelen/beweging.js';
 import { klank } from '../onderdelen/geluid.js';
 import { icon } from '../onderdelen/logo-iconen.js';
+import { t } from '../onderdelen/taal.js';
 import { GEEN_BEELD, bronVan, toonRing } from './ring.js';
 
-const TITELS = { camera: 'Camera instellen', ring: 'Tops Halo instellen' };
+const TITELS = { camera: t`Camera instellen`, ring: t`Tops Halo instellen` };
 
 const vulSchuif = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min || 1));
 
@@ -57,11 +58,11 @@ export async function toonCamera(kind, back, ready) {
     back();
   };
   app.innerHTML = `<main class="view cam">${header(TITELS[kind], terug)}
-    <section class="stage" id="stage" aria-label="Camerabeeld">
+    <section class="stage" id="stage" aria-label="${t`Camerabeeld`}">
       <canvas class="loupe" width="264" height="264" aria-hidden="true"></canvas>
     </section>
     <footer class="foot">
-      <p id="msg" role="status">${kind === 'ring' ? 'Halo zoeken…' : 'Camera start…'}</p>
+      <p id="msg" role="status">${kind === 'ring' ? t`Halo zoeken…` : t`Camera start…`}</p>
       <div class="lens" id="lens" hidden></div>
       <div class="knoppen" id="tools"></div>
     </footer>
@@ -90,8 +91,8 @@ export async function toonCamera(kind, back, ready) {
     await Cam.start(kind, bronVan(kind));
   } catch (e) {
     if (!live) return;
-    msg.textContent = e.message;
-    tools.innerHTML = `<button class="btn quiet" id="t-hand">Zelf invoeren</button>${kind === 'ring' ? '<button class="btn" id="t-verbind">Verbind</button>' : ''}`;
+    msg.textContent = t(e.message);
+    tools.innerHTML = `<button class="btn quiet" id="t-hand">${t`Zelf invoeren`}</button>${kind === 'ring' ? `<button class="btn" id="t-verbind">${t`Verbind`}</button>` : ''}`;
     if (kind === 'ring') {
       $('#t-verbind').onclick = () => {
         stop();
@@ -115,16 +116,16 @@ export async function toonCamera(kind, back, ready) {
   };
   stage.insertAdjacentHTML(
     'beforeend',
-    `<svg id="ov" viewBox="0 0 ${Cam.vw} ${Cam.vh}" aria-label="Sleep de vier punten naar de hoeken van de vakken als het raster niet klopt"></svg>`,
+    `<svg id="ov" viewBox="0 0 ${Cam.vw} ${Cam.vh}" aria-label="${t`Sleep de vier punten naar de hoeken van de vakken als het raster niet klopt`}"></svg>`,
   );
   svg = $('#ov');
   const devs = kind === 'camera' ? await Cam.devices() : [];
   const cameraKeuze = (d, i) =>
     `<option value="${esc(d.deviceId)}" ${d.deviceId === Cam.device ? 'selected' : ''}>${esc(d.label || `Camera ${i + 1}`)}</option>`;
   tools.innerHTML = `${devs.length > 1 ? `<select id="t-dev" aria-label="Camera">${devs.map(cameraKeuze).join('')}</select>` : ''}
-    <button class="btn quiet" id="t-auto">Zoek opnieuw</button>
-    <button class="btn quiet" id="t-rot">20 klopt niet</button>
-    <button class="btn" id="t-ok" disabled>${ready ? 'Start' : 'Klaar'}</button>`;
+    <button class="btn quiet" id="t-auto">${t`Zoek opnieuw`}</button>
+    <button class="btn quiet" id="t-rot">${t`20 klopt niet`}</button>
+    <button class="btn" id="t-ok" disabled>${ready ? 'Start' : t`Klaar`}</button>`;
   if ($('#t-dev'))
     $('#t-dev').onchange = async e => {
       db.calib.camera = { ...(db.calib.camera || { pts: ANCHORS, ar: 0, kind }), device: e.target.value };
@@ -139,7 +140,7 @@ export async function toonCamera(kind, back, ready) {
   const test = () => {
     svg.classList.add('found');
     $('#t-ok').disabled = false;
-    const advies = Cam.advice();
+    const advies = t(Cam.advice() || '');
     msg.textContent = advies;
     Cam.track({
       state: () => {
@@ -149,7 +150,7 @@ export async function toonCamera(kind, back, ready) {
       dart: d => {
         draw(d);
         klank('pijl');
-        msg.textContent = `Gezien: ${label(d)}${d.doubt ? ' (twijfelgeval, dicht op de draad of deels verborgen)' : ''}. Klopt dit niet, sleep dan de punten op hun plek.`;
+        msg.textContent = `${t`Gezien: ${t(label(d))}`}${d.doubt ? ` ${t`(twijfelgeval, dicht op de draad of deels verborgen)`}` : ''}. ${t`Klopt dit niet, sleep dan de punten op hun plek.`}`;
       },
       cleared: () => draw(),
     });
@@ -170,8 +171,8 @@ export async function toonCamera(kind, back, ready) {
     while (live && !manual) {
       msg.textContent =
         n < 5
-          ? 'Bord zoeken… Zorg dat het hele bord in beeld is, schuin van opzij.'
-          : 'Nog geen bord gevonden. Beweeg iets, zorg voor licht op het bord, of sleep de punten zelf.';
+          ? t`Bord zoeken… Zorg dat het hele bord in beeld is, schuin van opzij.`
+          : t`Nog geen bord gevonden. Beweeg iets, zorg voor licht op het bord, of sleep de punten zelf.`;
       const r = await Cam.find().catch(() => null);
       if (!live || manual) return;
       if (r && r.quality > 0.8) return accept(r.pts);
@@ -270,16 +271,16 @@ export async function toonCamera(kind, back, ready) {
     if (!kanZoomen(kind) || !el) return;
     el.hidden = false;
     if (!$('#l-zoom')) {
-      el.innerHTML = `${Cam.canTorch ? `<button class="flits" id="l-torch" aria-label="Flits">${icon('flash')}</button>` : ''}<input type="range" id="l-zoom" min="${g.min}" max="${g.max}" step="${g.step}" aria-label="Zoom"><b id="l-val"></b><button class="btn quiet small" id="l-fit">${icon('fit')}Passend</button>`;
+      el.innerHTML = `${Cam.canTorch ? `<button class="flits" id="l-torch" aria-label="${t`Flits`}">${icon('flash')}</button>` : ''}<input type="range" id="l-zoom" min="${g.min}" max="${g.max}" step="${g.step}" aria-label="Zoom"><b id="l-val"></b><button class="btn quiet small" id="l-fit">${icon('fit')}${t`Passend`}</button>`;
       $('#l-zoom').oninput = e => zoomTo(+e.target.value);
       $('#l-fit').onclick = () => {
         if (Cam.pts) zoomTo(Cam.bestZoom());
-        else toast('Zoek eerst het bord, dan past de zoom zich aan');
+        else toast(t`Zoek eerst het bord, dan past de zoom zich aan`);
       };
       if ($('#l-torch'))
         $('#l-torch').onclick = async () => {
           const ok = await Cam.setTorch(!Cam.torch);
-          if (!ok) toast('De flits reageert niet op dit toestel');
+          if (!ok) toast(t`De flits reageert niet op dit toestel`);
           lensUI();
           settle(600);
         };
@@ -327,7 +328,7 @@ export async function toonCamera(kind, back, ready) {
     );
   lensUI();
   const old = db.calib[kind];
-  msg.textContent = 'Bord zoeken…';
+  msg.textContent = t`Bord zoeken…`;
   const hersteld = old && (await Cam.restore(old).catch(() => false));
   if (!live) return;
   view();

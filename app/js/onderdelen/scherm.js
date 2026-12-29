@@ -2,13 +2,14 @@
 import { save, set } from '../opslag.js';
 import { keerTerug, plek, schuif, vanaf } from './beweging.js';
 import { icon } from './logo-iconen.js';
+import { LAND, t } from './taal.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const app = $('#app');
 const sheet = $('#sheet');
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
-export const komma = v => v.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const komma = v => v.toLocaleString(LAND, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function theme() {
   document.documentElement.dataset.theme = set.theme;
@@ -22,17 +23,17 @@ export function bar(vlak) {
 
 let toastT;
 export function toast(text, act, fn) {
-  const t = $('#toast');
-  t.innerHTML = `<span>${esc(text)}</span>${act ? `<button id="toast-act">${esc(act)}</button>` : ''}`;
-  if (t.classList.contains('open')) vanaf(t, { opacity: 0.5, scale: 0.96 }, 220);
-  t.classList.add('open');
+  const vak = $('#toast');
+  vak.innerHTML = `<span>${esc(text)}</span>${act ? `<button id="toast-act">${esc(act)}</button>` : ''}`;
+  if (vak.classList.contains('open')) vanaf(vak, { opacity: 0.5, scale: 0.96 }, 220);
+  vak.classList.add('open');
   if (act)
     $('#toast-act').onclick = () => {
-      t.classList.remove('open');
+      vak.classList.remove('open');
       fn();
     };
   clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.remove('open'), act ? 12000 : 3200);
+  toastT = setTimeout(() => vak.classList.remove('open'), act ? 12000 : 3200);
 }
 export function dialog(html, wire) {
   sheet.innerHTML = `<div class="in">${html}</div>`;
@@ -50,7 +51,7 @@ export const header = (title, back) => {
     const b = $('#back');
     if (b) b.onclick = () => keerTerug(back);
   });
-  return `<header class="top"><button class="icon" id="back" aria-label="Terug">${icon('back')}</button><h1>${title}</h1></header>`;
+  return `<header class="top"><button class="icon" id="back" aria-label="${t`Terug`}">${icon('back')}</button><h1>${title}</h1></header>`;
 };
 export const rij = (t, c, sub) => `<div class="row"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span>${c}</div>`;
 export const seg = (id, opts, cur, name) =>
@@ -68,7 +69,7 @@ export const onSeg = (id, fn) => {
     };
 };
 export const stepper = (id, v, name) =>
-  `<div class="step" id="${id}" role="group" aria-label="${name}"><button aria-label="Minder">${icon('minus')}</button><output>${v}</output><button aria-label="Meer">${icon('plus')}</button></div>`;
+  `<div class="step" id="${id}" role="group" aria-label="${name}"><button aria-label="${t`Minder`}">${icon('minus')}</button><output>${v}</output><button aria-label="${t`Meer`}">${icon('plus')}</button></div>`;
 export function onStep(id, get, put, min, max) {
   const el = $('#' + id);
   if (!el) return;

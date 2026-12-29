@@ -4,6 +4,7 @@ import { avg3 } from '../spel/regels.js';
 import { $, $$, app, bar, bijFormaat, esc, header, komma } from '../onderdelen/scherm.js';
 import { kort, tel } from '../onderdelen/beweging.js';
 import { icon } from '../onderdelen/logo-iconen.js';
+import { LAND, t } from '../onderdelen/taal.js';
 import { eigenSpeler } from '../account/account.js';
 import { verlaatPotje } from './potje.js';
 import { toonStart } from './start.js';
@@ -31,7 +32,7 @@ export function toonStatistieken() {
   verlaatPotje();
   bar();
   bijFormaat(null);
-  app.innerHTML = `<main class="view overzicht">${header('Statistieken', toonStart)}
+  app.innerHTML = `<main class="view overzicht">${header(t`Statistieken`, toonStart)}
     <div class="scroll"><div class="pad"><div class="inhoud" id="inhoud"></div></div></div>
   </main>`;
   toonInhoud(eigenSpeler());
@@ -44,21 +45,21 @@ function toonInhoud(speler) {
   const cijfers = speler ? x01Cijfers(speler.id) : [];
   $('#inhoud').innerHTML = `${
     potjes.length
-      ? `<section class="kant" aria-label="Cijfers">
+      ? `<section class="kant" aria-label="${t`Cijfers`}">
       ${cijfers.length ? gemiddeldeHtml(cijfers) : ''}
       ${winstHtml(speler, potjes)}
       ${cijfers.length ? getallenHtml(cijfers) : ''}
     </section>`
       : ''
   }
-    <section class="kant"><h2>Gespeeld</h2>
+    <section class="kant"><h2>${t`Gespeeld`}</h2>
       ${
         potjes.length
           ? `<ul>${potjes
               .slice(0, 60)
               .map(g => potjeRij(g, speler))
               .join('')}</ul>`
-          : '<p class="leeg">Nog geen potjes. Speel er een, dan verschijnt de uitslag hier.</p>'
+          : `<p class="leeg">${t`Nog geen potjes. Speel er een, dan verschijnt de uitslag hier.`}</p>`
       }
     </section>`;
   if (cijfers.length) tel($('#gem'), 0, gemiddeldeGetal(cijfers), komma, 700);
@@ -75,7 +76,7 @@ function gemiddeldeHtml(cijfers) {
   const verloop = cijfers.slice(0, 20).reverse().map(avg3);
   return `<div class="blok">
       <div class="head"><b class="num" id="gem">${gemiddeldeVan(cijfers)}</b>
-        <p>gemiddeld per beurt in<br>${cijfers.length} ${cijfers.length === 1 ? 'potje' : 'potjes'} X01</p></div>
+        <p>${t`gemiddeld per beurt in`}<br>${cijfers.length === 1 ? t`1 potje X01` : t`${cijfers.length} potjes X01`}</p></div>
       ${verloop.length > 1 ? grafiek(verloop) : ''}
     </div>`;
 }
@@ -84,7 +85,7 @@ function winstHtml(speler, potjes) {
   const samen = potjes.filter(g => g.players.length > 1);
   if (!samen.length) return '';
   const winst = samen.filter(g => !g.tie && g.players[g.winner].id === speler.id);
-  return `<p class="winst" style="--p: ${winst.length / samen.length}"><b>${winst.length} van ${samen.length}</b> potjes gewonnen</p>`;
+  return `<p class="winst" style="--p: ${winst.length / samen.length}">${t`<b>${winst.length} van ${samen.length}</b> potjes gewonnen`}</p>`;
 }
 /** De andere cijfers van X01, twee naast elkaar. */
 function getallenHtml(cijfers) {
@@ -93,11 +94,11 @@ function getallenHtml(cijfers) {
   const besteLeg = Math.min(...cijfers.map(c => c.best || Infinity));
   const getal = (naam, waarde) => `<div><dt>${naam}</dt><dd class="num">${waarde}</dd></div>`;
   return `<dl class="getallen">
-      ${getal('Scorend gem.', scorend({ scoorPijlen: som('scoorPijlen'), scoorPunten: som('scoorPunten') }))}
-      ${getal('Eerste negen', som('f9d') ? komma((som('f9p') / som('f9d')) * 3) : '–')}
-      ${getal('Dubbels', procent(som('dblHit'), som('dblAtt')))}
-      ${getal('Beste uitgooi', uitgooi || '–')}
-      ${getal('Beste leg', Number.isFinite(besteLeg) ? besteLeg : '–')}
+      ${getal(t`Scorend gem.`, scorend({ scoorPijlen: som('scoorPijlen'), scoorPunten: som('scoorPunten') }))}
+      ${getal(t`Eerste negen`, som('f9d') ? komma((som('f9p') / som('f9d')) * 3) : '–')}
+      ${getal(t`Dubbels`, procent(som('dblHit'), som('dblAtt')))}
+      ${getal(t`Beste uitgooi`, uitgooi || '–')}
+      ${getal(t`Beste leg`, Number.isFinite(besteLeg) ? besteLeg : '–')}
       ${getal('180’s', som('c180'))}
     </dl>`;
 }
@@ -109,7 +110,7 @@ function grafiek(waarden) {
   const laagste = Math.min(...waarden);
   const x = i => 2 + (i * (B - 8)) / (waarden.length - 1);
   const y = v => H - 6 - ((v - laagste) / (hoogste - laagste || 1)) * (H - 12);
-  const uitleg = `Gemiddelde van de laatste ${waarden.length} potjes, van ${komma(waarden[0])} naar ${komma(waarden.at(-1))}`;
+  const uitleg = t`Gemiddelde van de laatste ${waarden.length} potjes, van ${komma(waarden[0])} naar ${komma(waarden.at(-1))}`;
   return `<svg viewBox="0 0 ${B} ${H}" class="verloop" role="img" aria-label="${uitleg}">
         <polyline class="lijn" pathLength="1" points="${waarden.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>
         <circle class="nu" cx="${x(waarden.length - 1)}" cy="${y(waarden.at(-1))}" r="6"/>
@@ -119,11 +120,11 @@ function grafiek(waarden) {
 function potjeRij(g, speler) {
   const winnaar = g.players[g.winner];
   const dag = new Date(g.at);
-  const datum = dag.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+  const datum = dag.toLocaleDateString(LAND, { weekday: 'short', day: 'numeric', month: 'short' });
   const stand = eindstand(g);
   const anderen = g.players.filter(p => p.id !== speler.id).map(p => esc(p.name));
-  const tegen = anderen.length ? `, tegen ${anderen.join(' en ')}` : '';
-  const uitslag = g.tie ? 'Gelijk' : g.players.length > 1 ? esc(winnaar.name) : komma(avg3(winnaar.stats));
+  const tegen = anderen.length ? `, ${t`tegen ${anderen.join(` ${t`en`} `)}`}` : '';
+  const uitslag = g.tie ? t`Gelijk` : g.players.length > 1 ? esc(winnaar.name) : komma(avg3(winnaar.stats));
   return `<li><button class="game-row c${winnaar.color}" data-g="${g.id}">
     <span><b>${modeLabel(g)}</b><small><time datetime="${dag.toISOString()}">${datum}</time>${tegen}</small></span>
     <span class="afloop"><b>${uitslag}</b>${stand ? `<small>${stand}</small>` : ''}</span>${icon('chev')}

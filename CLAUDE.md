@@ -35,6 +35,9 @@ Darts-app die pijlen telt met de camera van de telefoon. Installeerbare web-app 
 - Geïnstalleerd draait de app in volledig scherm (`display` in het manifest, en `volledigScherm()` bij de eerste tik zolang Android een oude installatie nog niet heeft bijgewerkt; zonder tik kan het alleen via het manifest), omdat Android niets achter de tijdbalk laat tekenen. Waar dat niet kan, geeft `bar()` de tijdbalk de kleur van de rand eronder: meet die opnieuw als vilt of stralen veranderen.
 - Er is op verzoek geen instelling Gevoeligheid meer: de drempel in `js/herkenning/pijlen-volgen.js` volgt de ruis van de camera.
 - De ring heet op verzoek Tops Halo, kort Halo; in de code en de opslag blijft hij `ring` (`set.ring`, `set.input`), want dat staat al op telefoons. Het is een ESP32 om het bord. Damien heeft nu een gewone ESP32 zonder camera; de code staat in `Documents/Arduino/halo-wifi/` op zijn computer en test alleen het verbinden. Halo krijgt zijn wifi op verzoek vanaf de telefoon in de app, via bluetooth (`js/onderdelen/halo-bluetooth.js`, `js/schermen/halo-wifi.js`). Later komt er een ESP32-S3 met camera. `js/herkenning/ring.js` haalt steeds `/foto.jpg` op van `set.ring`; `Cam.track` bekijkt alleen nieuwe beelden, omdat er maar een paar per seconde komen. `training/nep-ring.mjs` doet zich op de computer voor als de ring. Op verzoek staat op Start een icoon van de ring van voren met de camera bovenop (door Damien gekozen) en een gekleurd stipje (groen verbonden, rood niet; geen vinkje of kruisje). Het icoon staat er op verzoek altijd (`ringKnop`); wie geen ring heeft gekoppeld, ziet geen stipje. Een tik opent op verzoek een hele pagina (`toonRing`), geen pop-up en zonder Bord uitlijnen: een lege pagina zonder vilt of stralen, met een render van alleen de ring (`training/ring-tekenen.py`, uit Damiens Blender-bestand, zonder bord, surround of muur) en de instellingen als vlak ervoor. De ring zelf laat de stand zien (`meld` in `js/schermen/ring.js`, `data-licht`): licht loopt rond bij zoeken, vult per stap en sluit groen bij verbonden; de tekst staat in het midden. Het camerabeeld komt pas na een tik op Kijk mee, op de plek van de render. Houd de afspraak in `docs/techniek.md` gelijk met het bordje.
+- De taal is op verzoek die van het toestel (`js/onderdelen/taal.js`): Nederlands of Engels, en Engels bij elke andere taal. Er is geen keuze in Instellingen. De caller blijft altijd Engels.
+- De stipjes van Halo en vrienden werken zichzelf op verzoek bij, zonder tik: Halo elke 3 seconden (`volgRing`), vrienden elke 5 seconden op Start en Spelers (`TEKEN_STIP` in `online.js`).
+- De pagina van Halo is op verzoek voor gewone gebruikers: geen ip-adressen, koppelen in drie stappen en zoveel mogelijk van zijn stand laten zien, met tips als hij er niet is. De code van de ESP32 blijft zoals hij is. Wat we van Halo onthouden (wifi, camera, laatst gezien) staat in `db.halo`, alleen op het toestel.
 - Een tweede telefoon als camera is op verzoek weggehaald. Zet hem niet terug.
 - Meet elke wijziging aan de herkenning met `training/start.cjs meet`, voor en na.
 
@@ -48,13 +51,13 @@ Darts-app die pijlen telt met de camera van de telefoon. Installeerbare web-app 
 - Rand links en rechts 16 px, tussen vakken 8 px. Tekst is minstens 14 px. Grote cijfers en titels zijn smal (`font-stretch: 62%`).
 - Bewaar bestaande gegevens: spelers en potjes in de browser moeten na een update blijven werken.
 - Zet nieuwe bestanden in de lijst `FILES` in `sw.js` en verhoog `VERSIE` bij elke wijziging, anders blijft de oude versie staan.
-- Teksten in de app zijn kort en in het Nederlands.
+- Teksten in de app zijn kort. Schrijf ze in het Nederlands in `t` en zet het Engels in `js/onderdelen/engels.js`; draai daarna `node training/taal-nakijken.mjs`. Teksten uit `js/herkenning/`, `js/spel/` en de server vertaal je pas bij het tonen.
 - Vlakken om op te tikken zijn minstens 44 × 44 px.
 - Geen hout, messing of sisal, behalve het dartbord zelf. Vilt alleen op het groene vlak bovenaan.
 
 ## Proberen
 
-`npx serve app`. De camera werkt alleen op `localhost` of via https. Zonder camera test je Tellen > Halo met `training/nep-ring.mjs`. De keuze Demo is op verzoek weg; `demo-bord.js` blijft, want `training/` gebruikt het.
+`npx serve app`. De camera werkt alleen op `localhost` of via https. Zonder camera test je Tellen > Halo met `training/nep-ring.mjs` (koppel hem met Halo is al ingesteld). De keuze Demo is op verzoek weg; `demo-bord.js` blijft, want `training/` gebruikt het.
 
 ## Online zetten
 
