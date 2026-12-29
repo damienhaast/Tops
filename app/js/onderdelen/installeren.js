@@ -1,5 +1,5 @@
 // Tops op het beginscherm zetten, en een nieuwe versie aanbieden.
-import { $$, dialog, toast } from './scherm.js';
+import { $, $$, dialog, toast } from './scherm.js';
 
 let prompt = null;
 export const installed = () =>
@@ -43,6 +43,12 @@ export function wireInstall() {
       }),
   );
 }
+/** Op Start gaat een nieuwe versie vanzelf in. Ergens anders vraagt Tops het eerst, zodat je niets kwijtraakt. */
+function werkBij(w) {
+  const nu = () => w.postMessage('nu');
+  if ($('.home') && !$('#sheet').open) nu();
+  else toast('Er is een nieuwe versie van Tops', 'Werk bij', nu);
+}
 export function volgUpdates() {
   if (!('serviceWorker' in navigator)) return;
   const had = !!navigator.serviceWorker.controller;
@@ -50,12 +56,17 @@ export function volgUpdates() {
   navigator.serviceWorker
     .register('sw.js')
     .then(r => {
-      const ask = w => toast('Er is een nieuwe versie van Tops', 'Werk bij', () => w.postMessage('nu'));
-      if (r.waiting) ask(r.waiting);
+      if (r.waiting) werkBij(r.waiting);
+      // Een geïnstalleerde app blijft vaak open op de achtergrond, dus kijk ook als je terugkomt.
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        if (r.waiting) werkBij(r.waiting);
+        else r.update().catch(() => {});
+      });
       r.addEventListener('updatefound', () => {
         const w = r.installing;
         w?.addEventListener('statechange', () => {
-          if (w.state === 'installed' && navigator.serviceWorker.controller) ask(w);
+          if (w.state === 'installed' && navigator.serviceWorker.controller) werkBij(w);
         });
       });
     })
