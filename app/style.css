@@ -298,6 +298,15 @@ button:is(.tegel, .blok, .regelknop, .game-row):active,
   font-weight: 700;
   flex: 1;
 }
+/* geen schuifbalk op een telefoon of tablet; met een muis blijft hij, want daar kun je hem vastpakken */
+@media (pointer: coarse), (hover: none), (max-width: 767px) {
+  * {
+    scrollbar-width: none;
+  }
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
 .scroll {
   overflow: hidden auto;
   flex: 1;
@@ -2258,7 +2267,7 @@ input[type='range']::-moz-range-thumb {
   display: grid;
   gap: var(--s2);
 }
-input[type='text'] {
+input:is([type='text'], [type='password']) {
   width: 100%;
   height: 52px;
   border: 2px solid var(--line);
@@ -2267,7 +2276,7 @@ input[type='text'] {
   padding: 0 14px;
   font-size: 17px;
 }
-input[type='text']:focus {
+input:is([type='text'], [type='password']):focus {
   border-color: var(--ink);
   outline: 0;
 }
@@ -2729,6 +2738,19 @@ dialog[open]::backdrop {
   border-top: 1px solid var(--line);
   border-bottom: 0;
   text-align: left;
+}
+/* tijdens het instellen via bluetooth */
+.ringpagina.instellen :is(.ringstand, .go) {
+  display: none;
+}
+.ringpagina .paneel :is(h2, .stap) {
+  padding-block: var(--s2);
+  font-size: 18px;
+  font-weight: 700;
+}
+#r-inhoud > .btn {
+  width: 100%;
+  margin-block: var(--s3) var(--s2);
 }
 #r-adres .ic {
   transition: rotate 0.2s;

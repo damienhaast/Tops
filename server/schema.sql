@@ -15,5 +15,9 @@ CREATE INDEX IF NOT EXISTS vriend_ander ON vriend(ander);
 CREATE INDEX IF NOT EXISTS potje_voor ON potje(voor, nr);
 CREATE TABLE IF NOT EXISTS aanwezig (account TEXT PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE, op INTEGER NOT NULL, bezet INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS duel (id TEXT PRIMARY KEY, van TEXT NOT NULL REFERENCES account(id) ON DELETE CASCADE, naar TEXT NOT NULL REFERENCES account(id) ON DELETE CASCADE, op INTEGER NOT NULL, stand TEXT NOT NULL, spel TEXT NOT NULL, nr INTEGER NOT NULL, door TEXT, worpen TEXT NOT NULL);
+-- Wat je voor jezelf bewaart: je potjes (zonder data is verwijderd), en je spelers en instellingen.
+CREATE TABLE IF NOT EXISTS archief (nr INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL REFERENCES account(id) ON DELETE CASCADE, id TEXT NOT NULL, data TEXT, UNIQUE (account, id));
+CREATE INDEX IF NOT EXISTS archief_nr ON archief(account, nr);
+CREATE TABLE IF NOT EXISTS stand (account TEXT PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE, op INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS duel_naar ON duel(naar, stand);
 CREATE INDEX IF NOT EXISTS duel_van ON duel(van);

@@ -1,11 +1,17 @@
 // Account op dit toestel: inloggen met een passkey, spelers koppelen en uitslagen versturen en ophalen.
 // Zonder account doet dit bestand niets en blijft alles op het toestel.
 import { db, save, uid, voegPotjeToe } from '../opslag.js';
+import { haalBewaard, stuurBewaard } from './bewaren.js';
 import { ACCOUNT, MAX_GEDEELD, naamVan, naarB64, schoonPotje, vanB64 } from './gedeeld.js';
 
 db.account ??= null;
 db.sync ??= { van: null, na: 0, wacht: [], gezien: [], uit: {} };
+/** Begint opnieuw voor een ander account. Potjes van het vorige account gaan niet mee naar het nieuwe. */
 const leeg = van => {
+  db.games.forEach(g => {
+    delete g.bewaard;
+    if (db.sync.van && van) g.ander = true;
+  });
   db.players.forEach(p => delete p.acc);
   db.sync = { van, na: 0, wacht: [], gezien: [], uit: {} };
 };
@@ -139,7 +145,7 @@ export const isEigen = p => !!p.acc && p.acc === db.sync.van;
 /** Jij als speler. Zonder account is dat de eerste speler op dit toestel. */
 export const eigenSpeler = () => db.players.find(isEigen) || db.players.find(p => p.bot == null);
 
-const zelfdeNaam = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const zelfdeNaam = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** De naam om te laten zien. Heten er meer spelers zo, dan krijgt de tweede een 2. Jij houdt altijd je gewone naam. */
 export function toonNaam(p) {
   if (p.bot != null) return p.name;
@@ -247,10 +253,10 @@ function verwerkVrienden(lijst) {
 }
 
 /* ---------- uitslagen ---------- */
-/** Na een potje: zet de uitslag klaar en probeer hem meteen te versturen. */
-export function deelPotje(g) {
-  if (!db.account || g.players.filter(p => p.bot == null).length < 2) return;
-  db.sync.wacht.push(g.id);
+/** Na een potje: bewaar het bij je account, en zet de uitslag klaar voor wie meespeelde. Online doet ieder dat zelf. */
+export function deelPotje(g, online) {
+  if (!db.account) return;
+  if (!online && g.players.filter(p => p.bot == null).length > 1) db.sync.wacht.push(g.id);
   save();
   sync();
 }
@@ -287,7 +293,7 @@ async function verstuur() {
     } // geen internet of te druk: later nog eens
   }
 }
-function verwerkPotje(van, potje) {
+function verwerkPotje(van, potje, zelf = false) {
   if (!ACCOUNT.test(van)) return null;
   let g;
   try {
@@ -295,7 +301,7 @@ function verwerkPotje(van, potje) {
   } catch {
     return null;
   }
-  const id = `${van}.${g.id}`;
+  const id = zelf ? g.id : `${van}.${g.id}`;
   if (db.games.some(x => x.id === id)) return null;
   g.players = g.players.map(({ acc, ...p }) => {
     const hier = acc && db.players.find(q => q.acc === acc);
@@ -306,9 +312,25 @@ function verwerkPotje(van, potje) {
     p.name = metNummer(p.name, eerder + 1);
   });
   if (!g.players.some(p => p.id === db.players.find(isIk)?.id)) return null;
-  g = { ...g, id, van, at: Math.min(g.at, Date.now()) };
+  g = { ...g, id, ...(!zelf && { van }), at: Math.min(g.at, Date.now()) };
   voegPotjeToe(g);
   return g;
+}
+
+/** Uitslagen die je zelf ooit deelde, uit de tijd dat potjes nog niet bij je account werden bewaard. */
+function verwerkEerder(potjes, vrienden) {
+  verwerkVrienden(vrienden);
+  return potjes.filter(p => verwerkPotje(db.account.id, p, true)).length;
+}
+/** Bewaren mag de rest niet tegenhouden: lukt het niet, dan proberen we het de volgende keer weer. */
+async function probeer(doen) {
+  try {
+    return await doen();
+  } catch (e) {
+    if (e.status === 401 || e.status === 0) throw e;
+    console.warn('Bewaren lukt nu niet', e);
+    return null;
+  }
 }
 
 let bezig = null;
@@ -326,6 +348,10 @@ export function sync() {
     try {
       do {
         nogEens = false;
+        const mag = () => zelfde() && !document.querySelector('.game'); // tijdens een potje veranderen we niets aan de spelers
+        const bewaard = mag() && (await probeer(() => haalBewaard(mag, verwerkEerder)));
+        if (!zelfde()) return false;
+        if (bewaard && (bewaard.vers || bewaard.nieuw)) meld('bewaard', bewaard);
         const nieuw = [];
         let d;
         do {
@@ -344,6 +370,7 @@ export function sync() {
         } while (d.potjes.length === 50);
         if (nieuw.length) meld('uitslagen', { potjes: nieuw });
         await verstuur();
+        if (bewaard && mag() && (await probeer(() => stuurBewaard(mag))) === false) nogEens = true;
       } while (nogEens);
       return true;
     } catch (e) {
@@ -358,6 +385,7 @@ export function sync() {
   })());
 }
 export function volgAccount() {
+  navigator.storage?.persist?.().catch(() => {}); // dan ruimt de browser het niet zelf op bij weinig ruimte
   sync();
   addEventListener('online', sync);
   let laatst = Date.now();

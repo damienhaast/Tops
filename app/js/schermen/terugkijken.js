@@ -1,5 +1,6 @@
 // Een gespeeld potje terugkijken: de afloop en de cijfers, van het hele potje of per leg.
-import { db, save } from '../opslag.js';
+import { verwijderPotje } from '../account/bewaren.js';
+import { sync } from '../account/account.js';
 import { $, app, bar, bijFormaat, dialog, esc, header } from '../onderdelen/scherm.js';
 import { kort } from '../onderdelen/beweging.js';
 import { icon } from '../onderdelen/logo-iconen.js';
@@ -45,8 +46,8 @@ function vraagVerwijderen(g, terug) {
     </div>`,
     d => {
       $('#g-weg', d).onclick = () => {
-        db.games = db.games.filter(x => x !== g);
-        save();
+        verwijderPotje(g);
+        sync();
         d.close();
         terug();
       };

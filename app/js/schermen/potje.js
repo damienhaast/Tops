@@ -182,7 +182,7 @@ function eindePotje() {
   G = null;
   Cam.untrack();
   toonUitslag(S, cfg, uitslag);
-  if (!cfg.duel) deelPotje(uitslag);
+  deelPotje(uitslag, !!cfg.duel);
   meldNu();
 }
 

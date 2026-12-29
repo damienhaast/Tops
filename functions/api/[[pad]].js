@@ -1,6 +1,6 @@
 // De server van Tops: accounts met een passkey, elkaar uitnodigen en uitslagen doorgeven. Draait als Cloudflare Pages Function.
 import { kanSleutel, klopt, leesAntwoord, sha } from '../../server/passkey.js';
-import { naamVan, naarB64, schoonPotje, schoonSpel, schoonWorpen } from '../../app/js/account/gedeeld.js';
+import { naamVan, naarB64, schoonEigen, schoonPotje, schoonSpel, schoonWorpen } from '../../app/js/account/gedeeld.js';
 
 const MIN = 6e4;
 const UUR = 60 * MIN;
@@ -341,7 +341,57 @@ export async function onRequest({ request, env, params }) {
       return antwoord({ naar: voor.length });
     },
   };
+  /** Bewaart je eigen potjes, haalt ze weg, of bewaart je spelers en instellingen. */
+  POST.bewaar = async body => {
+    const a = await ik();
+    await limiet('bewaar' + a.id, 600, DAG);
+    if (body.stand) {
+      const oud = Number(body.op) || 0;
+      // Alleen als dit toestel de laatste stand kent. Anders haalt het die eerst op.
+      const r = await q(
+        'INSERT INTO stand SELECT ?1,?2,?3 WHERE ?4=0 OR EXISTS (SELECT 1 FROM stand WHERE account=?1) ON CONFLICT(account) DO UPDATE SET op=MAX(?2,op+1), data=?3 WHERE op=?4 RETURNING op',
+        a.id,
+        nu,
+        tekst(body.stand, 1e5),
+        oud,
+      ).first();
+      return antwoord({ op: r?.op || 0 });
+    }
+    const potjes = Array.isArray(body.potjes) ? body.potjes : [];
+    const weg = Array.isArray(body.weg) ? body.weg : [];
+    if (potjes.length + weg.length > 20) nee(400, 'Te veel tegelijk');
+    let rijen;
+    try {
+      rijen = potjes.map(schoonEigen).map(p => [p.id, JSON.stringify(p)]);
+    } catch {
+      nee(400, 'Onjuist potje');
+    }
+    for (const id of weg) rijen.push([tekst(id, 64), null]);
+    // Vervangen geeft een nieuw nummer, zodat je andere toestellen het ook zien.
+    if (rijen.length)
+      await db.batch(rijen.map(([id, data]) => q('INSERT OR REPLACE INTO archief (account,id,data) VALUES (?,?,?)', a.id, id, data)));
+    return antwoord({});
+  };
   const GET = {
+    /** Alles wat je bewaarde na een bepaald nummer. Een potje zonder inhoud is verwijderd. */
+    async bewaard() {
+      const a = await ik();
+      const na = Number(url.searchParams.get('na')) || 0;
+      const op = Number(url.searchParams.get('op')) || 0;
+      const s = await q('SELECT op, data FROM stand WHERE account=?', a.id).first();
+      const r = await q('SELECT nr, id, data FROM archief WHERE account=? AND nr>? ORDER BY nr LIMIT 50', a.id, na).all();
+      const uit = {
+        op: s?.op || 0,
+        potjes: r.results.map(p => ({ nr: p.nr, id: p.id, potje: JSON.parse(p.data) })),
+      };
+      if (s && s.op !== op) uit.stand = s.data;
+      if (!s && !na) {
+        const e = await q('SELECT data FROM potje WHERE van=? GROUP BY id ORDER BY op DESC LIMIT 400', a.id).all();
+        if (e.results.length) uit.eerder = e.results.map(p => JSON.parse(p.data));
+        uit.vrienden = await vrienden(a.id);
+      }
+      return antwoord(uit);
+    },
     async nieuws() {
       const a = await ik();
       const na = Number(url.searchParams.get('na')) || 0;
@@ -365,7 +415,7 @@ export async function onRequest({ request, env, params }) {
     )
       nee(403, 'Niet toegestaan');
     const t = await request.text();
-    if (t.length > 20000) nee(413, 'Te groot');
+    if (t.length > (pad === 'bewaar' ? 3e5 : 20000)) nee(413, 'Te groot');
     let body;
     try {
       body = JSON.parse(t);

@@ -11,7 +11,7 @@ export const vanB64 = tekst => Uint8Array.from(atob(tekst.replace(/-/g, '+').rep
 /* De vorm van een gedeelde uitslag. Server en app bouwen hem hiermee opnieuw op,
    zodat er van een ander nooit iets anders binnenkomt dan bekende velden met gewone getallen en korte namen. */
 const SPELLEN = ['x01', 'cricket', 'clock', 'shanghai', 'bobs', 'high'];
-const CIJFERS = [
+export const CIJFERS = [
   'darts',
   'points',
   'f9d',
@@ -111,4 +111,21 @@ export function schoonPotje(p) {
     players,
     ...(worpen && { worpen }),
   };
+}
+
+const MAX_EIGEN = 6000; // worpen en beurten in een potje dat je voor jezelf bewaart
+/** Een potje dat je bij je eigen account bewaart. Daarin blijven het nummer, de spelers en alle worpen zoals ze zijn. */
+export function schoonEigen(p) {
+  if (typeof p.id !== 'string' || !/^[a-z0-9.]{1,64}$/.test(p.id)) throw Error('id');
+  const { worpen, ...rest } = p;
+  const players = rest.players.map(q => ({ ...q, acc: null }));
+  const uit = schoonPotje({ ...rest, id: 'eigen', players });
+  uit.id = p.id;
+  uit.players.forEach((q, i) => {
+    const { id } = p.players[i];
+    if (typeof id !== 'string' || !id || id.length > 80 || /\p{C}/u.test(id)) throw Error('speler');
+    q.id = id;
+  });
+  if (worpen) uit.worpen = schoonWorpen(worpen, MAX_EIGEN);
+  return uit;
 }

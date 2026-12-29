@@ -30,6 +30,13 @@ document.addEventListener('account', ({ detail: d }) => {
     ververStart();
     meldNu();
   }
+  if (d.soort === 'bewaard') {
+    theme();
+    if (d.vers && $('.home')) toonStart();
+    else ververStart();
+    if ($('.spelers') && !$('#sheet').open) toonSpelers();
+    if (d.vers) toast('Je spelers en potjes zijn terug');
+  }
   if (d.soort === 'verstuurd' && $('.result'))
     toast('De uitslag staat ook op de andere telefoon' + (d.naar > 1 ? 's' : ''));
   if (d.soort === 'uitslagen')

@@ -128,7 +128,7 @@ async function toonBron() {
 
 function toonGegevens() {
   const waar = db.account
-    ? 'Spelers, potjes en instellingen staan op dit toestel. Uitslagen gaan ook naar gekoppelde spelers.'
+    ? 'Spelers, potjes en instellingen worden bij je account bewaard. Log je ergens anders in, dan komen ze terug.'
     : 'Spelers, potjes en instellingen staan alleen op dit toestel.';
   dialog(`<h2 id="sheet-title">Gegevens</h2>
     <p>${waar} Camerabeelden worden niet bewaard of verstuurd.</p>
@@ -172,7 +172,7 @@ function vraagKopie() {
 function vraagWissen() {
   dialog(
     `<h2 id="sheet-title">Alles wissen?</h2>
-    <p>Spelers, potjes en instellingen verdwijnen van dit toestel.${db.account ? ' Je account blijft bestaan.' : ''} Dit kun je niet terugdraaien.</p>
+    <p>Spelers, potjes en instellingen verdwijnen van dit toestel.${db.account ? ' Wat bij je account is bewaard, komt terug als je weer inlogt.' : ' Dit kun je niet terugdraaien.'}</p>
     <div class="stack">
       <button class="btn quiet" data-close>Behoud</button>
       <button class="btn rood" id="w-yes">Wis alles</button>

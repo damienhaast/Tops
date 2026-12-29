@@ -10,7 +10,6 @@ Tops is een installeerbare web-app (PWA) in gewone HTML, CSS en JavaScript, zond
 | `functions/` | De server voor accounts. Cloudflare zoekt hem onder deze naam |
 | `server/` | De database en het controleren van passkeys |
 | `docs/` | Deze uitleg en de plaatjes voor de README |
-| `esp32/` | De ring: een schets voor een ESP32 |
 | `training/` | Netwerken trainen, meten, het bord tekenen en de stem ophalen. Niet nodig om de app te draaien |
 
 In `app/`:
@@ -47,7 +46,7 @@ Zet op Start een vriend met een groene stip aan, kies **Online** en daag hem uit
 ### De server
 
 - De server is een Cloudflare Pages Function (`functions/api/`) met een D1-database (`server/schema.sql`). Binding: `DB`.
-- Op de server staan namen, passkeys (alleen het openbare deel), koppelingen, uitslagen met de worpen, wanneer je het laatst online was en lopende online potjes. Alleen gekoppelde vrienden zien of je online bent. Geen e-mailadressen, wachtwoorden of camerabeeld.
+- Op de server staan namen, passkeys (alleen het openbare deel), koppelingen, uitslagen met de worpen, je eigen potjes, spelers en instellingen (`archief` en `stand`, alleen voor jezelf), wanneer je het laatst online was en lopende online potjes. Alleen gekoppelde vrienden zien of je online bent. Geen e-mailadressen, wachtwoorden of camerabeeld.
 - Een passkey hoort bij het webadres. Na een ander adres moet iedereen een nieuw account maken.
 
 Opnieuw beginnen in Cloudflare: maak een D1-database `tops`, voer daarin `server/schema.sql` uit en koppel hem aan het Pages-project onder **Settings > Bindings**, met naam `DB`.
@@ -107,15 +106,27 @@ npx serve app
 
 Open Tops op `localhost` en vul bij Tops Halo `localhost:8090` in. Op `http://localhost:8090` gooi je pijlen en zet je de wifi uit en aan. Op deze foto's telt Tops een T12 te veel; dat is de herkenning (zie `training/METINGEN.md`), niet de verbinding.
 
+### Instellen via bluetooth
+
+Een Halo zonder wifi is via bluetooth te vinden. De app (Chrome op Android; een iPhone kan dit niet) stuurt een opdracht en leest daarna het antwoord, allebei als gewone tekst met een regel per waarde.
+
+| Wat | Waarde |
+| --- | --- |
+| Dienst | `7d2a0001-5b0e-4c1b-9c55-70b5a1d0c0de` |
+| Opdracht (schrijven), met `7d2a0002` vooraan | `zoek`, of `verbind` + naam + wachtwoord |
+| Antwoord (lezen, met seintje), met `7d2a0003` vooraan | `bezig`, `netten` + namen, `gelukt` + ip-adres, of `fout` + `weg`, `wachtwoord` of `anders` |
+
+Na `gelukt` start hij opnieuw op, zonder bluetooth. Het wachtwoord gaat zonder extra versleuteling via bluetooth, dus alleen tijdens het instellen. Een Halo zonder camera geeft bij `/status` `"camera": false`; de app verbindt dan wel, maar telt niet en kijkt niet mee.
+
 ### Proberen met een gewone ESP32
 
-`esp32/ring-test/` maakt van een ESP32 zonder camera (WROOM-32) alvast de ring. Hij stuurt getekende beelden van een bord; elke druk op BOOT is een pijl (T20, T19, D16, daarna een leeg bord).
+De code staat op Damiens computer in `Documents/Arduino/halo-wifi/`, niet in deze repo. Hij test alleen het verbinden: geen beelden en geen pijlen.
 
-1. Vul je wifi in in `geheim.h` (kopie van `geheim.voorbeeld.h`, komt niet op GitHub). Het moet 2,4 GHz zijn.
-2. Open `ring-test.ino` in de Arduino IDE, kies **ESP32 Dev Module** en upload. De seriële monitor (115200) toont het adres.
-3. Vul dat adres in Tops in bij **Instellingen > Tops Halo**.
+1. Open `halo-wifi.ino` in de Arduino IDE, kies **ESP32 Dev Module** en upload.
+2. Het lampje knippert. Open Tops op je telefoon, ga naar **Tops Halo** en tik op **Zoek Halo**.
+3. Kies je wifi (2,4 GHz) en geef het wachtwoord. Daarna staat er **Halo verbonden**.
 
-Dit is op 28 december 2026 op een echte ESP32 getest.
+Drie seconden op BOOT drukken wist de wifi.
 
 ### Later: de echte camera
 

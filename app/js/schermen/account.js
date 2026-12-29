@@ -109,7 +109,7 @@ export const magDoor = () => !!db.account || zonder;
 /** Eerste scherm zolang er geen account is. Titel en uitleg zijn HTML. */
 export function toonWelkom(
   titel = 'Welkom bij Tops',
-  uitleg = 'Maak eerst een account. Dan komt de uitslag van elk potje ook op de telefoon van wie meespeelde.',
+  uitleg = 'Maak eerst een account. Daar worden je potjes bewaard, en wie meespeelt krijgt de uitslag ook.',
 ) {
   verlaatPotje();
   bar('start');
@@ -220,7 +220,7 @@ function vraagVerwijderen() {
   vraag({
     titel: 'Account verwijderen?',
     uitleg:
-      'Je account en koppelingen verdwijnen van de server. Potjes op dit toestel en bij anderen blijven staan. Dit kun je niet terugdraaien.',
+      'Je account, je koppelingen en alles wat daar is bewaard verdwijnen van de server. Potjes op dit toestel en bij anderen blijven staan. Dit kun je niet terugdraaien.',
     nee: 'Behoud',
     ja: 'Verwijder',
     rood: true,

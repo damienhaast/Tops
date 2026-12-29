@@ -50,12 +50,12 @@ async function reden(adres) {
   return 'Tops Halo antwoordt niet. Staat hij aan en zit dit toestel op hetzelfde wifi?';
 }
 
-/** Is daar een ring? Geeft zijn naam, versie en beeldmaat. */
+/** Is daar een ring? Geeft zijn naam, versie en beeldmaat. Een bordje zonder camera zegt `camera: false`. */
 export async function zoekRing(adres) {
   const status = await vraag(adres, '/status')
     .then(r => r.json())
     .catch(() => null);
-  if (status?.breedte > 0 && status.hoogte > 0) return status;
+  if (status?.camera === false || (status?.breedte > 0 && status.hoogte > 0)) return status;
   throw Error(await reden(adres));
 }
 
@@ -71,7 +71,8 @@ export class RingCamera {
     this.bijLos = () => {};
   }
   async start() {
-    const { breedte, hoogte } = await zoekRing(this.adres);
+    const { breedte, hoogte, camera } = await zoekRing(this.adres);
+    if (camera === false) throw Error('Deze Tops Halo heeft nog geen camera.');
     this.canvas.width = breedte;
     this.canvas.height = hoogte;
     try {
