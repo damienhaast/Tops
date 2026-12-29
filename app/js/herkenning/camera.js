@@ -36,7 +36,7 @@ export const Cam = {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } }) } })
         .catch(e => { if (deviceId && e.name !== 'NotAllowedError') return navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, facingMode: { ideal: 'environment' } } }); throw e; });
     } catch (e) {
-      throw Error(e.name === 'NotAllowedError' ? 'Tops mag de camera niet gebruiken. Sta de camera toe in de instellingen van je browser of probeer het demo-bord.'
+      throw Error(e.name === 'NotAllowedError' ? 'Tops mag de camera niet gebruiken. Sta de camera toe in de instellingen van je browser of voer zelf in.'
         : e.name === 'NotFoundError' ? 'Er is geen camera gevonden op dit toestel.' : 'De camera start niet. Sluit andere apps die de camera gebruiken en probeer het opnieuw.');
     }
     const v = this.video ??= Object.assign(document.createElement('video'), { muted: true, playsInline: true, autoplay: true });

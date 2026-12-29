@@ -50,6 +50,7 @@ function laad() {
     };
     if (!s.look) overstap(uit);
     geluidOver(uit.settings, s.settings);
+    if (uit.settings.input === 'demo') uit.settings.input = 'manual'; // het demo-bord is geen keuze meer
     return uit;
   } catch {
     return db;

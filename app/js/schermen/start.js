@@ -101,11 +101,10 @@ function toonMeedoen() {
     const naam = esc(toonNaam(p));
     const aan = s.ids.includes(p.id);
     const er = toestand(p);
-    const waar = aan && isVriend(p) && er ? (online === p ? 'online' : 'hier') : '';
     const status = er === 'bezet' ? ', speelt nu een potje' : er ? ', online' : '';
     return `<li><button class="cirkel c${p.color}" data-id="${p.id}" aria-pressed="${aan}" aria-label="${naam}${status}">
-      <span class="rond${er ? ` ${er}` : ''}">${p.bot != null ? icon('robot') : esc([...p.name][0].toUpperCase())}</span>
-      <b>${p.bot != null ? `Bot ${botGemiddelde(p)}` : naam}</b>${waar ? `<small>${waar}</small>` : ''}
+      <span class="rond">${p.bot != null ? icon('robot') : esc([...p.name][0].toUpperCase())}</span>
+      <b${er ? ` class="${er}"` : ''}>${p.bot != null ? `Bot ${botGemiddelde(p)}` : naam}</b>${online === p ? '<small>online</small>' : ''}
     </button></li>`;
   };
   const bot = `<li><button class="cirkel" id="bot" aria-label="Dartbot erbij"><span class="rond">${icon('robot')}</span><b>Dartbot</b></button></li>`;

@@ -21,8 +21,6 @@ const WEERGAVEN = [
   ['dark', 'Donker'],
 ];
 
-export const VERSIE = 3; // het nummer dat je onderaan ziet; dat in sw.js staat hier los van
-
 /** Een tegel die een ander scherm of venster opent. */
 const deurTegel = (kenmerk, plaatje, naam, uitleg) =>
   `<button class="tegel" ${kenmerk}>${icon(plaatje)}<span>${naam}<small>${uitleg}</small></span></button>`;
@@ -72,7 +70,6 @@ export function toonInstellingen() {
         deurTegel('id="d-open"', 'gegevens', 'Gegevens', 'Bewaren of wissen'),
         installed() ? '' : deurTegel('data-install', 'installeer', 'Installeren', 'Op je beginscherm'),
       )}
-      <p class="versie">Tops versie ${VERSIE}</p>
     </div></div>
   </main>`;
   kort($('.inst'), 'in');

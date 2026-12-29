@@ -409,6 +409,9 @@ button:is(.tegel, .blok, .regelknop, .game-row):active,
 .ringknop[data-stand='er']::after {
   background: #6fe0a3; /* lichter dan --online, want dit staat op het groen */
 }
+.ringknop[data-stand='geen']::after {
+  content: none;
+}
 .ringknop[data-stand='weg']::after {
   background: #ff7a59;
 }
@@ -590,7 +593,7 @@ dd {
   padding: 7px 10px var(--s2);
   overflow-x: auto;
   scrollbar-width: none;
-  min-height: 113px; /* met plek voor 'hier' of 'online' onder de naam */
+  min-height: 113px; /* met plek voor 'online' onder de naam */
 }
 .cirkels li {
   flex: none;
@@ -645,18 +648,17 @@ dd {
   color: var(--ink);
   font-weight: 700;
 }
-.cirkel :is(.online, .bezet)::after {
+/* de stip staat voor de naam, zodat de cirkel vrij blijft */
+.cirkel :is(.online, .bezet)::before {
   content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 18px;
-  height: 18px;
-  border: 3px solid var(--bg);
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
   border-radius: 50%;
   background: var(--online);
 }
-.cirkel .bezet::after {
+.cirkel .bezet::before {
   background: var(--oranje);
 }
 /* een venster met een paar keuzes onder elkaar */
@@ -1393,15 +1395,18 @@ dd {
 .acts .undo {
   padding: 0 16px;
 }
-.acts.ander {
+.acts:is(.ander, .ingooien) {
   display: flex;
 }
-.acts.ander #next {
+.acts:is(.ander, .ingooien) #next {
   flex: 1;
+}
+.acts.ander #next {
   background: var(--soft);
   color: var(--ink);
 }
-.acts.ander :is(.sw, .undo:disabled) {
+.acts.ander :is(.sw, .undo:disabled),
+.acts.ingooien :is(.sw, .undo) {
   display: none;
 }
 .acts .sw {
@@ -1885,10 +1890,6 @@ dd {
 }
 
 /* ---- Statistieken ---- */
-.overzicht .cirkels {
-  min-height: 0;
-  margin-bottom: var(--s3);
-}
 .inhoud,
 .kant {
   display: grid;
@@ -2064,11 +2065,6 @@ label.tegel {
   flex: 1 1 0;
   min-height: 48px;
   line-height: 1.15;
-}
-.versie {
-  color: var(--mute);
-  font-size: 14px;
-  text-align: center;
 }
 @media (min-aspect-ratio: 1/1) {
   .overzicht .pad,

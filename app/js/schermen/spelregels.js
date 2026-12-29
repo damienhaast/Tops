@@ -33,15 +33,13 @@ const TELLEN = [
   ['manual', 'Zelf'],
   ['camera', 'Camera'],
   ['ring', 'Halo'],
-  ['demo', 'Demo'],
 ];
 const TELLEN_UITLEG = {
   manual: 'Op het bord of cijfers',
   camera: 'Telt je pijlen vanzelf',
   ring: 'Met Tops Halo om je bord',
-  demo: 'Op een nagemaakt bord',
 };
-const TELLEN_KORT = { manual: 'zelf tellen', camera: 'camera telt', ring: 'Halo telt', demo: 'demobord' };
+const TELLEN_KORT = { manual: 'zelf tellen', camera: 'camera telt', ring: 'Halo telt' };
 const UITGOOIEN_KORT = { double: 'Dubbel uit', master: 'Master uit', straight: 'Vrij uit' };
 
 /** De gekozen regels van een spel in een paar woorden. */

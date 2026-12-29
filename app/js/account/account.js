@@ -136,6 +136,8 @@ export const isIk = p => !!db.account && p.acc === db.account.id;
 export const isVriend = p => !!db.account && !!p.acc && !isIk(p);
 /** Ben jij dit, ook als je nu niet bent ingelogd? */
 export const isEigen = p => !!p.acc && p.acc === db.sync.van;
+/** Jij als speler. Zonder account is dat de eerste speler op dit toestel. */
+export const eigenSpeler = () => db.players.find(isEigen) || db.players.find(p => p.bot == null);
 
 const zelfdeNaam = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** De naam om te laten zien. Heten er meer spelers zo, dan krijgt de tweede een 2. Jij houdt altijd je gewone naam. */

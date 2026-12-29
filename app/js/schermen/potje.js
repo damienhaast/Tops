@@ -28,6 +28,7 @@ import { toonUitslag } from './uitslag.js';
    hold             niet vanzelf doorgaan
    terug            na het aanpassen terug naar de camera
    flash            de flits wisselt zodra het bord leeg is
+   ingooien         het potje staat klaar, maar pijlen tellen pas na Begin
    duel             de verbinding met de ander, bij een potje online
    lijn             hoe die verbinding is: goed, weg of los
    gezien           de vorige stand, om te weten wat er moet bewegen
@@ -68,33 +69,32 @@ export function beginPotje() {
   naarPotje({ mode, opts: { ...opts[mode] }, players }, []);
 }
 
-/** Zet zo nodig eerst de camera klaar en laat dan het potje zien. */
-export async function naarPotje(cfg, events) {
+/** Zet zo nodig eerst de camera klaar en laat dan het potje zien. Bij een nieuw potje kun je eerst ingooien. */
+export async function naarPotje(cfg, events, ingooien = !events.length) {
   schermAan(true);
   wekGeluid();
   wekStem();
   const kind = set.input;
-  if (kind === 'manual') return speel(cfg, events);
+  if (kind === 'manual') return speel(cfg, events, ingooien);
   app.innerHTML = `<main class="view wacht">${mark()}<h1>Bord zoeken…</h1></main>`;
   try {
     await Cam.start(kind, bronVan(kind));
     if (await Cam.restore(db.calib[kind])) {
       db.calib[kind] = Cam.save();
-      return speel(cfg, events);
+      return speel(cfg, events, ingooien);
     }
   } catch {
     /* het instelscherm legt uit wat er mis is */
   }
-  toonCamera(kind, toonStart, () => speel(cfg, events));
+  toonCamera(kind, toonStart, () => speel(cfg, events, ingooien));
 }
 
-/** Hetzelfde potje opnieuw; de volgende speler begint. */
+/** Hetzelfde potje opnieuw, zonder ingooien; de volgende speler begint. */
 export function nogEenPotje(cfg) {
   const [eerste, ...rest] = cfg.players;
   const nieuw = { ...cfg, players: [...rest, eerste] };
-  if (Cam.kind === 'demo') Cam.sim.clear();
   if (Cam.src && Cam.pts) speel(nieuw, []);
-  else naarPotje(nieuw, []);
+  else naarPotje(nieuw, [], false);
 }
 
 export function verlaatPotje() {
@@ -231,14 +231,21 @@ function gooiComputer() {
   gooi({ ...scoreAt(x, y), x: +x.toFixed(1), y: +y.toFixed(1) });
 }
 
-function volgende({ leeggehaald = false } = {}) {
+function volgende() {
   if (!G) return;
   clearTimeout(G.klok);
   if (G.S.winner != null) return eindePotje();
-  if (Cam.kind === 'demo' && !leeggehaald) Cam.sim.clear();
   voegToe({ t: 'n' });
   laatBeurtHoren();
   render();
+  plan();
+}
+/** Klaar met ingooien: vanaf nu tellen de pijlen. */
+function beginTellen() {
+  G.ingooien = false;
+  klank('beurt', G.S.cur);
+  render();
+  vanaf($('#panel').firstElementChild, { opacity: 0, scale: 0.96 }, 260);
   plan();
 }
 /** De toon en de omroeper bij een nieuwe beurt. */
@@ -289,6 +296,7 @@ function maakOngedaan() {
 /** Wat er vanzelf moet gebeuren: computer gooit, of door naar de volgende beurt. */
 function plan() {
   clearTimeout(G.klok);
+  if (G.ingooien) return;
   const { S } = G;
   const T = S.turn;
   if (S.winner != null) {
@@ -399,10 +407,15 @@ function ontvang(events) {
   render(erbij && laatste.t === 'd' ? laatste : undefined);
   plan();
 }
-/** Zolang de ander gooit, staat dat op de plek van het bord. */
+/** Zolang je ingooit of de ander gooit, staat dat op de plek van het bord. */
+const moetWachten = () => G.ingooien || anderGooit();
 function wachtHtml() {
   const { S } = G;
   const vak = (kop, tekst) => `<div class="wachten" role="status"><b>${kop}</b><span>${tekst}</span></div>`;
+  if (G.ingooien) {
+    const uitleg = G.cam ? 'Haal daarna je pijlen uit het bord en tik op Begin.' : 'Tik op Begin als je klaar bent.';
+    return vak('Gooi eerst in', `Deze pijlen tellen nog niet. ${uitleg}`);
+  }
   if (S.winner != null) return vak(`${esc(S.players[S.winner].name)} wint`, 'Zo zie je de uitslag');
   if (S.legWon != null) return vak(`${esc(S.players[S.legWon].name)} wint de leg`, 'Zo begint de volgende');
   const naam = esc(S.players[S.cur].name);
@@ -414,7 +427,7 @@ function wachtHtml() {
   return vak(`${naam} gooit`, uitleg[G.lijn]);
 }
 function toonWachten() {
-  if (anderGooit()) $('#panel').innerHTML = wachtHtml();
+  if (moetWachten()) $('#panel').innerHTML = wachtHtml();
   else if (G.lijn === 'los') toast('Geen verbinding. Je worpen gaan straks mee.');
 }
 
@@ -463,9 +476,10 @@ function wisselGeluid() {
 
 /* ---------- scherm ---------- */
 
-function speel(cfg, events) {
+function speel(cfg, events, ingooien = false) {
   const cam = set.input !== 'manual';
-  G = { cfg, events, S: compute(cfg, events), hold: false, cam, tab: cam ? 'cam' : set.tab, state: 'start' };
+  const tab = cam ? 'cam' : set.tab;
+  G = { cfg, events, S: compute(cfg, events), hold: false, cam, tab, state: 'start', ingooien };
   const invoer = (tab, naam, beeld) => `<button data-t="${tab}" aria-label="${naam}">${icon(beeld)}</button>`;
   app.innerHTML = `<main class="view game">
     <section class="field now" id="now" aria-label="Aan de beurt"></section>
@@ -485,7 +499,8 @@ function speel(cfg, events) {
   };
   $('#undo').onclick = () => (G.kies ? pasAan(null) : maakOngedaan());
   $('#next').onclick = () => {
-    if (magStoppen()) vraagStoppen();
+    if (G.ingooien) beginTellen();
+    else if (magStoppen()) vraagStoppen();
     else if (G.kies) laatStaan();
     else volgende();
   };
@@ -523,11 +538,12 @@ function render(nieuw) {
   const terug = $('#undo');
   terug.disabled = !magOngedaan();
   // Gooit de ander, dan staat hier alleen Stop potje, en terug zolang dat nog kan.
-  $('.acts').classList.toggle('ander', magStoppen());
+  $('.acts').classList.toggle('ander', !G.ingooien && magStoppen());
+  $('.acts').classList.toggle('ingooien', G.ingooien);
   terug.innerHTML = icon(kies ? 'trash' : 'undo');
   terug.setAttribute('aria-label', kies ? 'Pijl verwijderen' : 'Ongedaan maken');
 
-  if (anderGooit()) return toonWachten();
+  if (moetWachten()) return toonWachten();
   if ($('.wachten')) toonInvoer();
   if (G.tab === 'keys') toonDoel();
   if (G.tab === 'board') tekenBord(nieuw);
@@ -538,6 +554,7 @@ function render(nieuw) {
 }
 const magStoppen = () => anderGooit() && G.S.winner == null;
 function volgendeTekst() {
+  if (G.ingooien) return 'Begin';
   if (magStoppen()) return 'Stop potje';
   if (G.kies) return 'Laat staan';
   if (G.S.winner != null) return 'Uitslag';
@@ -560,7 +577,7 @@ function kiesInvoer(tab) {
 }
 function toonInvoer() {
   for (const knop of $$('.sw button')) knop.setAttribute('aria-pressed', knop.dataset.t === G.tab);
-  if (anderGooit()) toonWachten();
+  if (moetWachten()) toonWachten();
   else if (G.tab === 'board') tekenBord();
   else if (G.tab === 'keys') toonToetsen();
   else toonCamerabeeld();
@@ -627,12 +644,12 @@ function toonDoel() {
 function volgCamera() {
   Cam.track({
     dart: d => {
-      if (G && !nietIk()) gooi(d);
+      if (G && !G.ingooien && !nietIk()) gooi(d);
     },
     cleared: () => {
       if (!G) return;
       if (G.flash) wisselFlits();
-      if (!G.kies && !nietIk() && G.S.turn.darts.length) volgende({ leeggehaald: true });
+      if (!G.kies && !nietIk() && G.S.turn.darts.length) volgende();
     },
     state: s => {
       if (!G) return;
@@ -656,14 +673,6 @@ function toonCamerabeeld() {
     ${Cam.canTorch ? `<button class="torch" id="g-torch" aria-label="Flits" aria-pressed="${Cam.torch}">${icon('flash')}</button>` : ''}
   </div>`;
   if (Cam.canTorch) $('#g-torch').onclick = vraagFlits;
-  if (Cam.kind === 'demo') {
-    const beeld = $('#lo');
-    beeld.onclick = e => {
-      if (nietIk() || G.S.turn.done) return;
-      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(beeld.getScreenCTM().inverse());
-      Cam.sim.throw(...Cam.sim.ray(p.x / r.k + r.x0, p.y / r.k + r.y0));
-    };
-  }
   tekenBeeld();
   tekenPijlen();
   toonStatus();
@@ -715,12 +724,11 @@ function toonStatus() {
   if (regel) regel.textContent = statusTekst();
 }
 function statusTekst() {
-  const demo = Cam.kind === 'demo';
   if (Cam.geenBeeld) return GEEN_BEELD;
   if (computerGooit()) return 'De computer gooit';
   if (G.state === 'blocked') return 'Wacht tot het bord vrij is';
-  if (G.S.turn.done && pijlenInBord()) return demo ? 'Tik op Volgende om de pijlen te pakken' : '';
+  if (G.S.turn.done && pijlenInBord()) return '';
   if (G.state === 'motion') return 'Beweging…';
   if (G.state === 'start') return 'Bord inlezen…';
-  return demo ? 'Tik om te gooien' : 'Klaar voor je worp';
+  return 'Klaar voor je worp';
 }

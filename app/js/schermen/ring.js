@@ -10,16 +10,15 @@ export const GEEN_BEELD = 'Geen beeld van Tops Halo. Tops probeert het opnieuw.'
 /** Wat je van een beeldbron moet weten om hem te starten: het adres van de ring, of welke camera. */
 export const bronVan = kind => (kind === 'ring' ? set.ring : db.calib.camera?.device);
 
-const STAND = { zoekt: 'Halo zoeken', er: 'Halo verbonden', weg: 'Halo niet verbonden' };
+const STAND = { zoekt: 'Halo zoeken', er: 'Halo verbonden', weg: 'Halo niet verbonden', geen: 'Tops Halo' };
 const wacht = ms => new Promise(klaar => setTimeout(klaar, ms));
 
 /* ---------- op Start: is de ring er? ---------- */
 
 const KIJK = 8000; // zo vaak kijken we op Start of de ring er is
 let klok;
-/** Icoon van de ring met een stipje: groen is verbonden, rood niet. Alleen voor wie een ring gebruikt. */
-export const ringKnop = () =>
-  set.ringBekend || set.input === 'ring' ? `<button class="icon ringknop" id="ring-stand">${icon('ring')}</button>` : '';
+/** Icoon van de ring met een stipje: groen is verbonden, rood niet. Zonder stipje heb je nog geen ring gekoppeld. */
+export const ringKnop = () => `<button class="icon ringknop" id="ring-stand">${icon('ring')}</button>`;
 /** Houdt de stip bij zolang Start in beeld is. `terug` gaat naar Start. */
 export function volgRing(terug) {
   clearTimeout(klok);
@@ -42,7 +41,7 @@ export function volgRing(terug) {
     klok = setTimeout(kijk, KIJK);
   };
   knop.onclick = () => toonRing(terug);
-  toon(set.ringBekend ? 'zoekt' : 'weg');
+  toon(set.ringBekend ? 'zoekt' : set.input === 'ring' ? 'weg' : 'geen');
   // Nog nooit verbonden: vraag dan niet uit zichzelf om toestemming voor het netwerk.
   if (set.ringBekend) kijk();
 }

@@ -34,7 +34,7 @@ document.addEventListener('account', ({ detail: d }) => {
     toast('De uitslag staat ook op de andere telefoon' + (d.naar > 1 ? 's' : ''));
   if (d.soort === 'uitslagen')
     toast(d.potjes.length > 1 ? d.potjes.length + ' nieuwe uitslagen' : 'Er is een nieuwe uitslag', 'Bekijk', () => {
-      if (!$('.game')) toonStatistieken(db.players.find(p => p.acc && p.acc === db.account?.id)?.id);
+      if (!$('.game')) toonStatistieken();
     });
 });
 // Online: wie er is, en of iemand je uitdaagt.

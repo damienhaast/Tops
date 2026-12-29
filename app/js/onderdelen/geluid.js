@@ -5,7 +5,7 @@ import { laadCaller, roepOm, stilCaller } from './caller.js';
 /** De standen van het geluid, in de volgorde van de knop in het potje. */
 export const GELUID = [
   ['alles', 'Commentaar'],
-  ['bel', 'Alleen geluiden'], // heet nog 'bel' omdat die waarde al bewaard is op telefoons
+  ['bel', 'Effecten'], // heet nog 'bel' omdat die waarde al bewaard is op telefoons
   ['uit', 'Uit'],
 ];
 

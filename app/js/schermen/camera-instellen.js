@@ -10,7 +10,7 @@ import { klank } from '../onderdelen/geluid.js';
 import { icon } from '../onderdelen/logo-iconen.js';
 import { GEEN_BEELD, bronVan, toonRing } from './ring.js';
 
-const TITELS = { camera: 'Camera instellen', ring: 'Tops Halo instellen', demo: 'Demo-bord' };
+const TITELS = { camera: 'Camera instellen', ring: 'Tops Halo instellen' };
 
 const vulSchuif = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min || 1));
 
@@ -91,17 +91,13 @@ export async function toonCamera(kind, back, ready) {
   } catch (e) {
     if (!live) return;
     msg.textContent = e.message;
-    const anders = kind === 'ring' ? 'Verbind' : 'Demo-bord';
-    tools.innerHTML = `<button class="btn quiet" id="t-hand">Zelf invoeren</button><button class="btn" id="t-anders">${anders}</button>`;
-    $('#t-anders').onclick = () => {
-      if (kind === 'ring') {
+    tools.innerHTML = `<button class="btn quiet" id="t-hand">Zelf invoeren</button>${kind === 'ring' ? '<button class="btn" id="t-verbind">Verbind</button>' : ''}`;
+    if (kind === 'ring') {
+      $('#t-verbind').onclick = () => {
         stop();
-        return toonRing(() => toonCamera('ring', back, ready));
-      }
-      set.input = 'demo';
-      save();
-      toonCamera('demo', back, ready);
-    };
+        toonRing(() => toonCamera('ring', back, ready));
+      };
+    }
     $('#t-hand').onclick = () => {
       set.input = 'manual';
       save();
@@ -143,11 +139,8 @@ export async function toonCamera(kind, back, ready) {
   const test = () => {
     svg.classList.add('found');
     $('#t-ok').disabled = false;
-    msg.textContent =
-      kind === 'demo'
-        ? 'Tik op het bord om een pijl te gooien. De herkenning werkt hier precies zoals met een echte camera.'
-        : Cam.advice();
-    const advies = msg.textContent;
+    const advies = Cam.advice();
+    msg.textContent = advies;
     Cam.track({
       state: () => {
         if (Cam.geenBeeld) msg.textContent = GEEN_BEELD;
@@ -217,7 +210,6 @@ export async function toonCamera(kind, back, ready) {
         return;
       }
     }
-    if (kind === 'demo') Cam.sim.throw(...Cam.sim.ray(...p));
   };
   svg.onpointermove = e => {
     if (!drag) return;
@@ -336,7 +328,7 @@ export async function toonCamera(kind, back, ready) {
   lensUI();
   const old = db.calib[kind];
   msg.textContent = 'Bord zoeken…';
-  const hersteld = old && kind !== 'demo' && (await Cam.restore(old).catch(() => false));
+  const hersteld = old && (await Cam.restore(old).catch(() => false));
   if (!live) return;
   view();
   lensUI();

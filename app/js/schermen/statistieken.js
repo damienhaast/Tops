@@ -1,10 +1,10 @@
-// Statistieken per speler, met de gespeelde potjes.
+// Je eigen statistieken, met de potjes die je speelde. Cijfers van anderen staan alleen bij een potje zelf.
 import { db } from '../opslag.js';
 import { avg3 } from '../spel/regels.js';
 import { $, $$, app, bar, bijFormaat, esc, header, komma } from '../onderdelen/scherm.js';
-import { VEER, kort, tel, vanaf } from '../onderdelen/beweging.js';
+import { kort, tel } from '../onderdelen/beweging.js';
 import { icon } from '../onderdelen/logo-iconen.js';
-import { toonNaam } from '../account/account.js';
+import { eigenSpeler } from '../account/account.js';
 import { verlaatPotje } from './potje.js';
 import { toonStart } from './start.js';
 import { toonTerugkijken } from './terugkijken.js';
@@ -27,43 +27,19 @@ export function gemiddelde(p) {
   return totaal(cijfers, 'darts') ? gemiddeldeVan(cijfers) : null;
 }
 
-export function toonStatistieken(id) {
+export function toonStatistieken() {
   verlaatPotje();
   bar();
   bijFormaat(null);
-  const mensen = db.players.filter(p => p.bot == null);
-  const speler = mensen.find(p => p.id === id) || mensen[0];
-  const cirkel = p => `<li><button class="cirkel c${p.color}" data-p="${p.id}" aria-pressed="${p === speler}">
-      <span class="rond" aria-hidden="true">${esc([...p.name][0].toUpperCase())}</span><b>${esc(toonNaam(p))}</b>
-    </button></li>`;
   app.innerHTML = `<main class="view overzicht">${header('Statistieken', toonStart)}
-    <div class="scroll"><div class="pad">
-      ${mensen.length > 1 ? `<ul class="cirkels" aria-label="Speler">${mensen.map(cirkel).join('')}</ul>` : ''}
-      <div class="inhoud" id="inhoud"></div>
-    </div></div>
+    <div class="scroll"><div class="pad"><div class="inhoud" id="inhoud"></div></div></div>
   </main>`;
-  toonSpeler(speler);
+  toonInhoud(eigenSpeler());
   kort($('.overzicht'), 'in', 1400);
-  $('.cirkel[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  for (const knop of $$('[data-p]')) knop.onclick = () => wisselSpeler(knop, mensen);
 }
 
-/** Alleen de cijfers wisselen: ze komen van de kant waar je op tikte. */
-function wisselSpeler(knop, mensen) {
-  const knoppen = $$('[data-p]');
-  const oud = knoppen.findIndex(k => k.getAttribute('aria-pressed') === 'true');
-  const nieuw = knoppen.indexOf(knop);
-  if (oud === nieuw) return;
-  for (const k of knoppen) k.setAttribute('aria-pressed', k === knop);
-  const speler = mensen[nieuw];
-  const vorige = gemiddeldeGetal(x01Cijfers(mensen[oud].id));
-  toonSpeler(speler, vorige);
-  vanaf($('.rond', knop), { scale: 0.8 }, 320, { easing: VEER });
-  vanaf($('#inhoud'), { opacity: 0, translate: `${nieuw > oud ? 28 : -28}px 0` }, 340);
-}
-
-/** De cijfers en potjes van een speler. Het gemiddelde telt vanaf `vorige`. */
-function toonSpeler(speler, vorige = 0) {
+/** De cijfers en potjes van jezelf. */
+function toonInhoud(speler) {
   const potjes = speler ? db.games.filter(g => g.players.some(p => p.id === speler.id)) : [];
   const cijfers = speler ? x01Cijfers(speler.id) : [];
   $('#inhoud').innerHTML = `${
@@ -85,11 +61,11 @@ function toonSpeler(speler, vorige = 0) {
           : '<p class="leeg">Nog geen potjes. Speel er een, dan verschijnt de uitslag hier.</p>'
       }
     </section>`;
-  if (cijfers.length) tel($('#gem'), vorige, gemiddeldeGetal(cijfers), komma, 700);
+  if (cijfers.length) tel($('#gem'), 0, gemiddeldeGetal(cijfers), komma, 700);
   for (const knop of $$('[data-g]')) {
     knop.onclick = () => {
       const potje = db.games.find(g => g.id === knop.dataset.g);
-      toonTerugkijken(potje, () => toonStatistieken(speler.id));
+      toonTerugkijken(potje, toonStatistieken);
     };
   }
 }

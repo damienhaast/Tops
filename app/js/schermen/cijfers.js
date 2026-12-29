@@ -1,7 +1,8 @@
-// De cijfers van een gespeeld potje als tabel: het hele potje of één leg, met eronder hoe je het anders doet.
+// De cijfers van een gespeeld potje als tabel: het hele potje of één leg, met bij jou eronder hoe je het anders doet.
 import { db } from '../opslag.js';
 import { label } from '../spel/bord.js';
 import { avg3, compute } from '../spel/regels.js';
+import { eigenSpeler } from '../account/account.js';
 import { vanWorpen } from '../account/gedeeld.js';
 import { $, $$, esc, komma } from '../onderdelen/scherm.js';
 import { vanaf } from '../onderdelen/beweging.js';
@@ -11,8 +12,8 @@ const UITGOOIBAAR = 170; // vanaf hier kun je uitgooien; daarboven gooi je allee
 export const procent = (raak, totaal) => (totaal ? `${Math.round((raak / totaal) * 100)}%` : '–');
 export const scorend = s => (s.scoorPijlen ? komma((s.scoorPunten / s.scoorPijlen) * 3) : '–');
 
-/* Per spel de rijen: de naam, hoe je de waarde uit een speler haalt, en het woord bij zijn algemene cijfer.
-   'alg.' is het gemiddelde van al zijn potjes, 'record' het beste. Zonder woord komt er niets onder te staan. */
+/* Per spel de rijen: de naam, hoe je de waarde uit een speler haalt, en het woord bij je algemene cijfer.
+   'alg.' is het gemiddelde van al je potjes, 'record' het beste. Zonder woord komt er niets onder te staan. */
 const GEMIDDELDE = ['Gemiddelde', p => (p.stats.darts ? komma(avg3(p.stats)) : '–'), 'alg.'];
 const PIJLEN = ['Pijlen', p => p.stats.darts];
 const RAAK = ['Raak', p => procent(p.stats.hits, p.stats.darts), 'alg.'];
@@ -144,7 +145,8 @@ function rijenVan({ mode, opts }, leg) {
 
 function tabel(g, leg) {
   const spelers = leg ? legSpelers(g, leg) : spelersVan(g);
-  const altijd = g.players.map(p => algemeen(p.id, g.mode));
+  const ik = eigenSpeler()?.id;
+  const altijd = g.players.map(p => (p.id === ik ? algemeen(p.id, g.mode) : null)); // van een ander alleen dit potje
   const kop = p => `<th scope="col" class="c${p.color}">${esc(p.name)}</th>`;
   const rij = ([naam, waarde, woord]) => {
     const vak = (p, i) => {
