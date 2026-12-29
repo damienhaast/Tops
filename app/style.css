@@ -2479,25 +2479,25 @@ dialog .in {
   animation: none !important;
 }
 /* elk volgend stuk komt iets later; vanaf het zevende allemaal tegelijk */
-:is(#setup, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > * {
+:is(#setup, #r-inhoud, #r-inhoud > ul, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > * {
   --n: 6;
 }
-:is(#setup, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(1) {
+:is(#setup, #r-inhoud, #r-inhoud > ul, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(1) {
   --n: 0;
 }
-:is(#setup, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(2) {
+:is(#setup, #r-inhoud, #r-inhoud > ul, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(2) {
   --n: 1;
 }
-:is(#setup, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(3) {
+:is(#setup, #r-inhoud, #r-inhoud > ul, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(3) {
   --n: 2;
 }
-:is(#setup, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(4) {
+:is(#setup, #r-inhoud, #r-inhoud > ul, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(4) {
   --n: 3;
 }
-:is(#setup, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(5) {
+:is(#setup, #r-inhoud, #r-inhoud > ul, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(5) {
   --n: 4;
 }
-:is(#setup, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(6) {
+:is(#setup, #r-inhoud, #r-inhoud > ul, .pad, .kant, .pad > :is(ul, dl), .kant > ul, tbody) > :nth-child(6) {
   --n: 5;
 }
 .in .go .btn {
@@ -2538,11 +2538,37 @@ dialog .in {
   animation: balk 0.7s 0.25s var(--uit) both;
   transform-origin: 0 50%;
 }
-.ringpagina.in .beeld img {
-  animation: groei 0.55s var(--uit) both;
+.ringpagina.in .halo {
+  animation: groei 0.6s var(--uit) both;
 }
-.ringpagina.in .paneel {
+.ringpagina.in .ringstand {
+  animation: op 0.45s 0.2s var(--uit) both;
+}
+.ringpagina:is(.in, .verder) .paneel {
   animation: op 0.45s 0.1s var(--uit) both;
+}
+.ringpagina.verder .go {
+  animation: omhoog 0.45s 0.1s var(--uit) both;
+}
+/* de volgende stap: van rechts, of van links als je teruggaat */
+.stapin > :not(ul),
+.stapin > ul > * {
+  animation: opzij 0.42s calc(var(--n, 6) * 40ms) var(--uit) both;
+}
+@keyframes rondom {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes golf {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.14;
+  }
 }
 .cam.in .foot {
   animation: op 0.42s 0.08s var(--uit) both;
@@ -2675,28 +2701,109 @@ dialog[open]::backdrop {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: 0 16px;
+  container-type: size;
 }
 .ringpagina .beeld > * {
+  grid-area: 1 / 1;
+}
+/* zo groot als past, in de verhouding van het plaatje */
+.halo {
+  position: relative;
+  width: min(80cqw, 84cqh * 901 / 967);
+  aspect-ratio: 901 / 967;
+  transition:
+    opacity 0.35s,
+    scale 0.5s var(--uit);
+}
+.halo img {
+  position: relative;
   display: block;
-  width: auto;
+  width: 100%;
   height: auto;
-  max-width: 100%;
-  max-height: 100%;
-}
-.ringpagina .beeld img {
-  height: 100%;
-  max-width: 78%;
-  max-height: 84%;
-  object-fit: contain;
   filter: drop-shadow(0 14px 18px rgb(18 11 7/0.35));
+  transition: opacity 0.5s;
 }
-.ringpagina .kijkt img {
-  display: none;
+/* het licht ligt achter de ring, met zijn midden precies op het midden van de ring */
+.licht {
+  position: absolute;
+  left: -5.5%;
+  top: 1.7%;
+  width: 111%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--lichtkleur, var(--aan));
+  --deel: 0;
+  --lichtkleur: light-dark(var(--goudlijn), var(--goud));
 }
-.ringpagina .kijkt {
-  padding-bottom: 48px;
+.licht circle {
+  rotate: -90deg;
+  stroke-dasharray: var(--deel) 100;
+  opacity: 0;
+  transition:
+    stroke-dasharray 0.7s var(--uit),
+    stroke 0.4s,
+    opacity 0.4s;
+}
+.strip {
+  stroke-width: 12;
+}
+.gloed {
+  stroke-width: 60;
+  filter: blur(26px);
+}
+[data-licht='zoekt'] .licht {
+  --deel: 24;
+  animation: rondom 1.5s linear infinite;
+}
+[data-licht='stap1'] .licht {
+  --deel: 34;
+}
+[data-licht='stap2'] .licht {
+  --deel: 67;
+}
+[data-licht='fout'] .licht {
+  --deel: 67;
+  --lichtkleur: #ff7a59;
+}
+[data-licht='er'] .licht {
+  --deel: 100;
+  --lichtkleur: var(--online);
+}
+:is([data-licht='zoekt'], [data-licht^='stap'], [data-licht='fout'], [data-licht='er']) .strip {
+  opacity: 1;
+}
+:is([data-licht='zoekt'], [data-licht^='stap'], [data-licht='fout'], [data-licht='er']) .gloed {
+  opacity: 0.55;
+}
+/* verbonden: het licht slaat een keer naar buiten */
+.halo::before {
+  content: '';
+  position: absolute;
+  left: 4.2%;
+  top: 10.7%;
+  width: 91.6%;
+  aspect-ratio: 1;
+  border: 3px solid var(--online);
+  border-radius: 50%;
+  opacity: 0;
+}
+[data-licht='er'] .halo::before {
+  animation: golf 0.9s 0.45s var(--uit) backwards;
+}
+[data-licht='weg'] .halo img {
+  opacity: 0.55;
+}
+/* kijk je mee, dan maakt de ring plaats voor het beeld en staat de stand eronder */
+.kijkt .halo {
+  opacity: 0;
+  scale: 1.12;
 }
 .ringpagina canvas {
+  display: block;
+  max-width: 100cqw;
+  max-height: calc(100cqh - 76px);
+  margin-bottom: 76px;
   border-radius: var(--r);
 }
 .ringpagina .paneel {
@@ -2704,31 +2811,27 @@ dialog[open]::backdrop {
   display: grid;
   flex: none;
   width: min(100% - 32px, 648px);
-  margin: -36px auto var(--s2);
+  margin: -20px auto var(--s2);
   padding: var(--s4) var(--s4) var(--s2);
   border-radius: 16px;
   background: var(--soft);
 }
 .ringstand {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  padding-bottom: var(--s2);
-  font-size: 18px;
+  max-width: min(56cqw, 58cqh);
+  translate: 0 3cqh;
+  font-size: 22px;
   font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.ringstand::before {
-  content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--mute);
-}
-.ringstand[data-stand='er']::before {
-  background: var(--online);
-}
-.ringstand[data-stand='weg']::before {
-  background: #ff7a59;
+.kijkt .ringstand {
+  align-self: end;
+  max-width: none;
+  margin-bottom: 36px;
+  translate: none;
+  font-size: 16px;
 }
 .ringpagina .fout {
   margin-bottom: var(--s2);
@@ -2740,13 +2843,26 @@ dialog[open]::backdrop {
   text-align: left;
 }
 /* tijdens het instellen via bluetooth */
-.ringpagina.instellen :is(.ringstand, .go) {
+.ringpagina.instellen .go {
   display: none;
 }
-.ringpagina .paneel :is(h2, .stap) {
-  padding-block: var(--s2);
-  font-size: 18px;
-  font-weight: 700;
+.ringpagina .paneel h2 {
+  padding-bottom: var(--s2);
+}
+.ringpagina .stap {
+  padding-bottom: var(--s2);
+  text-align: center;
+  text-wrap: balance;
+}
+#r-inhoud .ic:first-child {
+  color: var(--mute);
+}
+#r-inhoud .ic + span {
+  flex: 1;
+}
+#r-inhoud > :is(.row, ul):first-child,
+#r-inhoud > ul > :first-child .row {
+  border-top: 0;
 }
 #r-inhoud > .btn {
   width: 100%;
@@ -2781,6 +2897,14 @@ dialog[open]::backdrop {
     max-height: 100%;
     margin: 0 calc(var(--rr) + 16px) 0 0;
     overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .ringpagina canvas {
+    max-height: calc(100cqh - 32px);
+    margin-bottom: 32px;
+  }
+  .kijkt .ringstand {
+    margin-bottom: 0;
   }
 }
 /* account */

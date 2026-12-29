@@ -122,11 +122,16 @@ Na `gelukt` start hij opnieuw op, zonder bluetooth. Het wachtwoord gaat zonder e
 
 De code staat op Damiens computer in `Documents/Arduino/halo-wifi/`, niet in deze repo. Hij test alleen het verbinden: geen beelden en geen pijlen.
 
-1. Open `halo-wifi.ino` in de Arduino IDE, kies **ESP32 Dev Module** en upload.
-2. Het lampje knippert. Open Tops op je telefoon, ga naar **Tops Halo** en tik op **Zoek Halo**.
+1. Open `halo-wifi.ino` in de Arduino IDE, kies **ESP32 Dev Module** en bij **Partition Scheme** voor **Huge APP**, en upload.
+2. Knippert het lampje langzaam, dan kun je hem instellen. Open Tops op je telefoon, ga naar **Tops Halo** en tik op **Zoek Halo**.
 3. Kies je wifi (2,4 GHz) en geef het wachtwoord. Daarna staat er **Halo verbonden**.
 
-Drie seconden op BOOT drukken wist de wifi.
+Drie seconden op BOOT drukken wist de wifi. Kent hij een wifi, dan blijft hij die proberen; bluetooth gaat dan niet aan.
+
+- Het lampje zit op pin 2: langzaam knipperen is instellen, snel knipperen is wifi zoeken, aan is verbonden. Niet elk bordje heeft daar een lampje.
+- De eerste keer bouwen duurt minuten, daarna veel korter. Verander niets onder Tools, want dan begint hij opnieuw.
+- Hij gebruikt `esp_http_server` en niet `WebServer`: die helpt maar één verbinding tegelijk, waardoor een stille verbinding hem 5 seconden ophield.
+- Hij verbindt zelf opnieuw (`bewaakWifi`). De ESP32 doet dat niet als de router hem wegstuurt (reden 12), en bleef dan weg tot een herstart.
 
 ### Later: de echte camera
 

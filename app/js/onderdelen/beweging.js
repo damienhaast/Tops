@@ -33,6 +33,14 @@ export function schuif(van, b, pseudoElement = '::before') {
   if (!van || !n || van.l === n.l) return;
   vanaf(b, { left: `${van.l - n.l}px`, width: `${van.w}px` }, 280, { pseudoElement });
 }
+/** Laat `vak` in hoogte meegroeien met wat `verander` erin zet. Klaar als de beweging klaar is. */
+export async function groeiMee(vak, verander) {
+  const van = vak.offsetHeight;
+  verander();
+  const naar = vak.offsetHeight;
+  if (van === naar) return;
+  await beweeg(vak, [{ height: `${van}px`, overflow: 'clip' }, { height: `${naar}px`, overflow: 'clip' }], 420)?.finished;
+}
 /** Laat een getal naar de nieuwe stand lopen. `toon` maakt er tekst van. */
 export function tel(el, van, naar, toon = Math.round, ms = 450) {
   if (rustig.matches || !el) return;

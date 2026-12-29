@@ -2,7 +2,7 @@
 import { db, save, set } from '../opslag.js';
 import { RING, RingCamera, ringAdres, zoekRing } from '../herkenning/ring.js';
 import { $, app, bar, bijFormaat, esc, header } from '../onderdelen/scherm.js';
-import { kort, vanaf } from '../onderdelen/beweging.js';
+import { beweeg, groeiMee, kort, rustig, vanaf } from '../onderdelen/beweging.js';
 import { kanBluetooth } from '../onderdelen/halo-bluetooth.js';
 import { icon } from '../onderdelen/logo-iconen.js';
 import { zetHaloOpWifi } from './halo-wifi.js';
@@ -12,6 +12,8 @@ export const GEEN_BEELD = 'Geen beeld van Tops Halo. Tops probeert het opnieuw.'
 /** Wat je van een beeldbron moet weten om hem te starten: het adres van de ring, of welke camera. */
 export const bronVan = kind => (kind === 'ring' ? set.ring : db.calib.camera?.device);
 
+// Stopt Halo met zoeken, dan draait het licht nog even door tot het weer bovenaan begint.
+const UITDRAAIEN = 700;
 const STAND = { zoekt: 'Halo zoeken', er: 'Halo verbonden', weg: 'Halo niet verbonden', geen: 'Tops Halo' };
 const wacht = ms => new Promise(klaar => setTimeout(klaar, ms));
 
@@ -81,31 +83,41 @@ const formulier = (bekend, dicht = bekend) => `<form id="r-form" ${dicht ? 'hidd
   </form>`;
 const nieuwHtml = () =>
   kanBluetooth()
-    ? `<p>Zet Tops Halo aan en houd je telefoon erbij. Zijn lampje knippert als hij klaar is om in te stellen.</p>
+    ? `<p class="stap">Zet Halo aan en houd je telefoon erbij.</p>
   <button class="btn" id="r-zoek">Zoek Halo</button>
   <button class="row" id="r-adres" aria-expanded="false"><span>Hij zit al op wifi</span>${icon('chev')}</button>
   ${formulier(false, true)}`
-    : `<p>Halo instellen kan met Chrome op Android. Zit hij al op je wifi, vul dan zijn adres in.</p>
+    : `<p class="stap">Halo instellen kan met Chrome op Android. Zit hij al op je wifi, vul dan zijn adres in.</p>
   ${formulier(false)}`;
 const bekendHtml = () => `<label class="row"><span>Tellen met Halo<small>Uit is zelf invoeren</small></span>
       <input type="checkbox" class="switch" role="switch" id="r-tel" ${set.input === 'ring' ? 'checked' : ''}></label>
-    <button class="row" id="r-adres" aria-expanded="false"><span>Adres<small>${esc(set.ring)}</small></span>${icon('chev')}</button>
     ${kanBluetooth() ? `<button class="row" id="r-zoek"><span>Andere wifi<small>Houd eerst de knop op Halo drie seconden in</small></span>${icon('chev')}</button>` : ''}
+    <button class="row" id="r-adres" aria-expanded="false"><span>Adres<small>${esc(set.ring)}</small></span>${icon('chev')}</button>
     ${formulier(true)}`;
 
-/** De pagina van de ring. `terug` gaat naar het scherm waar je vandaan kwam. */
-export function toonRing(terug) {
+/** De ring met zijn licht: een boog die rondloopt bij zoeken, per stap verder vult en groen sluit als hij verbonden is. */
+const haloHtml = () => `<div class="halo">
+    <svg class="licht" viewBox="-500 -500 1000 1000" aria-hidden="true">
+      <circle class="gloed" r="412" pathLength="100"/>
+      <circle class="strip" r="394" pathLength="100"/>
+    </svg>
+    <img src="img/ring.webp" width="901" height="967" alt="Een witte ring met camera, powerbank en poten">
+  </div>
+  <p class="ringstand" id="r-stand" role="status"></p>`;
+
+/**
+ * De pagina van de ring. `terug` gaat naar het scherm waar je vandaan kwam.
+ * Met `stand` komt hij van een andere stap op deze pagina: dan blijft de ring staan.
+ */
+export function toonRing(terug, stand) {
   verlaatPotje();
   bar();
   bijFormaat(null);
   const bekend = set.ringBekend;
   app.innerHTML = `<main class="view ringpagina">${header('Tops Halo', terug)}
     <div class="scroll">
-      <div class="beeld" id="r-beeld">
-        <img src="img/ring.webp" width="901" height="967" alt="Een witte ring met camera, powerbank en poten">
-      </div>
+      <div class="beeld" id="r-beeld">${haloHtml()}</div>
       <section class="paneel" aria-label="Instellingen van Tops Halo">
-        <p class="ringstand" id="r-stand" role="status"></p>
         <p class="fout" id="r-fout" hidden></p>
         <div id="r-inhoud">${bekend ? bekendHtml() : nieuwHtml()}</div>
       </section>
@@ -113,20 +125,20 @@ export function toonRing(terug) {
     ${bekend ? '<footer class="go"><button class="btn" id="r-kijk" aria-pressed="false" disabled>Kijk mee</button></footer>' : ''}
   </main>`;
   const pagina = $('.ringpagina');
-  kort(pagina, 'in');
+  kort(pagina, stand ? 'verder' : 'in');
   $('#r-form').onsubmit = e => {
     e.preventDefault();
     verbind(pagina, terug);
   };
-  toonStand(bekend ? 'zoekt' : 'weg');
+  toonStand(stand || (bekend ? 'zoekt' : 'weg'));
   if ($('#r-zoek')) $('#r-zoek').onclick = () => stelIn(pagina, terug);
   if ($('#r-adres')) $('#r-adres').onclick = () => {
     const open = $('#r-form').hidden;
-    $('#r-form').hidden = !open;
+    const klaar = groeiMee($('.paneel'), () => ($('#r-form').hidden = !open));
     $('#r-adres').setAttribute('aria-expanded', open);
     if (!open) return;
     vanaf($('#r-form'), { opacity: 0, translate: '0 -10px' }, 240);
-    $('#r-form').scrollIntoView({ block: 'nearest' });
+    klaar.then(() => $('#r-form')?.scrollIntoView({ block: 'nearest', behavior: rustig.matches ? 'auto' : 'smooth' }));
   };
   if (!bekend) return;
   $('#r-tel').onchange = e => {
@@ -138,12 +150,36 @@ export function toonRing(terug) {
   volgPagina(pagina);
 }
 
-function toonStand(stand, fout = '', camera = true) {
+/** Zet de tekst in de ring en zijn licht: zoekt, stap1, stap2, fout, er of weg. */
+function meld(tekst, licht) {
   const regel = $('#r-stand');
-  regel.dataset.stand = stand;
-  if (regel.textContent !== STAND[stand]) regel.textContent = STAND[stand];
-  $('#r-fout').textContent = fout;
-  $('#r-fout').hidden = !fout;
+  if (regel.textContent !== tekst) {
+    regel.textContent = tekst;
+    vanaf(regel, { opacity: 0, scale: 0.9 }, 320);
+  }
+  const pagina = $('.ringpagina');
+  if (pagina.dataset.licht === licht) return;
+  const boog = $('.licht');
+  const hoek = getComputedStyle(boog).rotate;
+  pagina.dataset.licht = licht;
+  if (hoek !== 'none' && licht !== 'zoekt') beweeg(boog, [{ rotate: hoek }, { rotate: '360deg' }], UITDRAAIEN);
+}
+/** Zet de volgende stap in het vlak. Het vlak groeit mee, en de ring schuift dus vanzelf op. */
+function toonStap(html, titel, licht, terug = false) {
+  const vak = $('#r-inhoud');
+  groeiMee($('.paneel'), () => (vak.innerHTML = html));
+  vak.toggleAttribute('data-terug', terug);
+  kort(vak, 'stapin');
+  meld(titel, licht);
+}
+
+function toonStand(stand, fout = '', camera = true) {
+  meld(STAND[stand], stand);
+  if ($('#r-fout').textContent !== fout)
+    groeiMee($('.paneel'), () => {
+      $('#r-fout').textContent = fout;
+      $('#r-fout').hidden = !fout;
+    });
   if ($('#r-kijk')) $('#r-kijk').disabled = stand !== 'er' || !camera;
   if ($('#r-tel') && !camera) {
     $('#r-tel').disabled = true;
@@ -159,16 +195,18 @@ function zetKijken(aan) {
 /** Kijkt of er op het ingevulde adres een ring is, en onthoudt hem dan. */
 async function verbind(pagina, terug) {
   const knop = $('#ring-ok');
+  const { licht } = pagina.dataset;
   knop.disabled = true;
+  toonStand('zoekt');
   try {
     const adres = ringAdres($('#ring-adres').value);
     const status = await zoekRing(adres);
     if (!pagina.isConnected) return;
     onthoud(adres, status);
-    toonRing(terug);
+    toonRing(terug, 'er');
   } catch (e) {
     if (!pagina.isConnected) return;
-    toonStand($('#r-stand').dataset.stand, e.message);
+    toonStand(licht, e.message);
     $('#r-fout').scrollIntoView({ block: 'nearest' });
     knop.disabled = false;
   }
@@ -178,19 +216,22 @@ async function verbind(pagina, terug) {
 async function stelIn(pagina, terug) {
   const vak = $('#r-inhoud');
   const oud = vak.innerHTML;
+  // Is de pagina al weg, dan hoeft er niets meer in beeld.
+  const stap = (...wat) => pagina.isConnected && toonStap(...wat);
+  const zeg = (...wat) => pagina.isConnected && meld(...wat);
   pagina.classList.add('instellen');
   try {
-    const { ip, naam } = await zetHaloOpWifi(vak);
+    const { ip, naam } = await zetHaloOpWifi(vak, stap, zeg);
     if (!pagina.isConnected) return;
-    vak.innerHTML = `<p class="stap" role="status">Halo zit op ${esc(naam)}. Hij start nu opnieuw op…</p>`;
+    toonStap(`<p class="stap">Halo zit op ${esc(naam)} en start nu opnieuw op.</p>`, 'Bijna klaar…', 'zoekt');
     const adres = ip ? ringAdres(ip) : RING;
     const status = await wachtOpHalo(adres, pagina);
     if (!pagina.isConnected) return;
     onthoud(adres, status);
-    toonRing(terug);
+    toonRing(terug, status ? 'er' : 'zoekt');
   } catch (e) {
     if (!pagina.isConnected) return;
-    if (vak.innerHTML !== oud) toonRing(terug);
+    if (vak.innerHTML !== oud) toonRing(terug, set.ringBekend ? 'zoekt' : 'weg');
     $('#r-fout').textContent = e.message;
     $('#r-fout').hidden = false;
     pagina.classList.remove('instellen');
@@ -213,7 +254,7 @@ function koppelLos(terug) {
   if (set.input === 'ring') set.input = 'manual';
   delete db.calib.ring;
   save();
-  toonRing(terug);
+  toonRing(terug, 'weg');
 }
 
 /** Houdt de verbinding bij zolang de pagina open is, en laat het beeld zien als je meekijkt. */
@@ -223,7 +264,7 @@ async function volgPagina(pagina) {
       try {
         const { camera } = await vindRing();
         if (!pagina.isConnected) return;
-        toonStand('er', '', camera !== false);
+        if (!pagina.matches('.instellen')) toonStand('er', '', camera !== false);
         if (kijkt()) await kijkMee(pagina);
       } catch (e) {
         if (!pagina.isConnected) return;
@@ -242,20 +283,23 @@ async function kijkMee(pagina) {
   const { canvas } = camera;
   const plek = $('#r-beeld');
   const bezig = () => pagina.isConnected && kijkt();
+  meld('Beeld ophalen…', 'zoekt');
   try {
     await camera.start();
     if (!bezig()) return;
+    toonStand('er');
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Wat de camera van Tops Halo ziet');
     plek.classList.add('kijkt');
     plek.append(canvas);
-    vanaf(canvas, { opacity: 0, scale: 0.94 }, 320);
+    // Het beeld gaat open vanuit het midden van de ring.
+    beweeg(canvas, [{ opacity: 0, clipPath: 'circle(15%)' }, { opacity: 1, clipPath: 'circle(75%)' }], 520);
     while (bezig() && !camera.los) await wacht(100);
     if (bezig()) throw Error(GEEN_BEELD);
   } finally {
     camera.sluit();
     canvas.remove();
     plek.classList.remove('kijkt');
-    vanaf($('img', plek), { opacity: 0, scale: 0.94 }, 320);
+    if (pagina.isConnected) toonStand('er');
   }
 }
