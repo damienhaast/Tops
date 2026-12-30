@@ -1,5 +1,5 @@
-// Instellingen, reservekopie en alles wissen.
-import { db, save, set, wisAlles, zetTerug } from '../opslag.js';
+// Instellingen, gegevens downloaden en importeren, en alles wissen.
+import { db, leesKopie, save, set, wisAlles, zetTerug } from '../opslag.js';
 import { logUit } from '../account/account.js';
 import { Cam } from '../herkenning/camera.js';
 import { $, app, bar, bijFormaat, dialog, esc, header, onSeg, seg, theme, toast } from '../onderdelen/scherm.js';
@@ -134,37 +134,51 @@ function toonGegevens() {
   dialog(`<h2 id="sheet-title">${t`Gegevens`}</h2>
     <p>${waar} ${t`Camerabeelden worden niet bewaard of verstuurd.`}</p>
     <div class="lijst">
-      <button class="btn quiet" id="d-out">${t`Kopieer gegevens`}</button>
-      <button class="btn quiet" id="d-in">${t`Zet kopie terug`}</button>
+      <button class="btn quiet" id="d-out">${t`Gegevens downloaden`}</button>
+      <button class="btn quiet" id="d-in">${t`Gegevens importeren`}</button>
+      <input type="file" id="d-bestand" accept=".json,application/json,text/plain" hidden>
       <button class="btn rood" id="d-wipe">${t`Wis alles`}</button>
     </div>`);
-  $('#d-out').onclick = kopieer;
-  $('#d-in').onclick = vraagKopie;
+  $('#d-out').onclick = download;
+  $('#d-in').onclick = () => $('#d-bestand').click();
+  $('#d-bestand').onchange = e => {
+    vraagImport(e.target.files[0]);
+    e.target.value = ''; // hetzelfde bestand mag je nog eens kiezen
+  };
   $('#d-wipe').onclick = vraagWissen;
 }
-async function kopieer() {
-  const kopie = JSON.stringify(db);
-  try {
-    await navigator.clipboard.writeText(kopie);
-    toast(t`Gekopieerd. Plak het in een notitie of mail aan jezelf.`);
-  } catch {
-    dialog(`<h2 id="sheet-title">${t`Reservekopie`}</h2>
-      <textarea readonly aria-labelledby="sheet-title">${esc(kopie)}</textarea>
-      <button class="btn" data-close>${t`Sluit`}</button>`);
-  }
+/** Zet alles in een bestand bij je downloads. */
+function download() {
+  const link = document.createElement('a');
+  const dag = new Date().toLocaleDateString('sv'); // jaar-maand-dag
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: 'application/json' }));
+  link.download = `tops-${dag}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60e3);
 }
-function vraagKopie() {
+/** Kijkt of het gekozen bestand van Tops is, en vraagt of het alles mag vervangen. */
+async function vraagImport(bestand) {
+  if (!bestand) return;
+  let kopie;
+  try {
+    kopie = leesKopie(await bestand.text());
+  } catch {
+    toast(t`Dit is geen bestand met gegevens van Tops.`);
+    return;
+  }
   dialog(
-    `<h2 id="sheet-title">${t`Gegevens terugzetten`}</h2>
-    <label for="d-t">${t`Plak je reservekopie. Dit vervangt alles wat nu op dit toestel staat.`}</label>
-    <textarea id="d-t"></textarea>
-    <button class="btn" id="d-go">${t`Zet terug`}</button>`,
+    `<h2 id="sheet-title">${t`Gegevens importeren?`}</h2>
+    <p>${t`In dit bestand: ${kopie.players.length} spelers en ${kopie.games.length} potjes.`} ${t`Dit vervangt alles wat nu op dit toestel staat.`}</p>
+    <div class="stack">
+      <button class="btn quiet" data-close>${t`Annuleer`}</button>
+      <button class="btn" id="i-ja">${t`Importeer`}</button>
+    </div>`,
     d => {
-      $('#d-go', d).onclick = () => {
+      $('#i-ja', d).onclick = () => {
         try {
-          zetTerug($('#d-t', d).value);
+          zetTerug(kopie);
         } catch {
-          toast(t`Dit is geen geldige reservekopie van Tops.`);
+          toast(t`Importeren is niet gelukt.`);
         }
       };
     },

@@ -100,6 +100,7 @@ export function volgRing(terug) {
 /* ---------- de pagina ---------- */
 
 const OPNIEUW = 3000; // zo vaak kijkt de pagina of de ring er is
+const ZOEK_EVEN = 1200; // na een tik op Zoek opnieuw draait het licht minstens zo lang
 const TRAAG = 1000; // antwoordt hij later dan dit, dan is de verbinding traag
 // Op je eigen computer vindt Tops ook training/nep-ring.mjs.
 const PROEF = location.hostname === 'localhost' ? ['http://localhost:8090'] : [];
@@ -122,6 +123,7 @@ const nieuwHtml = () =>
   <button class="btn" id="r-wifi">${t`Zoek op je wifi`}</button>`;
 const bekendHtml = () => `<dl class="halostand" id="r-info"></dl>
     <div id="r-hulp" role="status"></div>
+    <button class="btn" id="r-opnieuw" hidden>${t`Zoek opnieuw`}</button>
     <label class="row"><span>${t`Tellen met Halo`}<small>${t`Uit is zelf invoeren`}</small></span>
       <input type="checkbox" class="switch" role="switch" id="r-tel" ${set.input === 'ring' ? 'checked' : ''}></label>
     ${kanBluetooth() ? `<button class="row" id="r-anders"><span>${t`Andere wifi`}<small>${t`Halo opnieuw instellen`}</small></span>${icon('chev')}</button>` : ''}
@@ -169,6 +171,7 @@ export function toonRing(terug, stand) {
     save();
   };
   if ($('#r-anders')) $('#r-anders').onclick = () => legKnopUit(pagina, terug);
+  $('#r-opnieuw').onclick = () => zoekOpnieuw(pagina);
   $('#r-los').onclick = () => vraagLos(terug);
   if ($('#r-kijk')) $('#r-kijk').onclick = () => zetKijken(!kijkt());
   volgPagina(pagina);
@@ -258,8 +261,10 @@ function toonStand(stand, { fout, traag = false } = {}) {
     groeiMee($('.paneel'), () => {
       vak.innerHTML = info;
       $('#r-hulp').innerHTML = hulp;
+      $('#r-opnieuw').hidden = stand !== 'weg';
     });
   }
+  $('#r-opnieuw').disabled = false;
   const { camera } = halo();
   if ($('#r-kijk')) {
     $('#r-kijk').disabled = stand !== 'er';
@@ -369,25 +374,40 @@ function vraagLos(terug) {
   });
 }
 
+let volger = 0; // telt op bij elke keer opnieuw beginnen, zodat een oude zoektocht stopt
+
+/** Begint meteen opnieuw met zoeken. De tips blijven zolang staan, zodat het vlak niet verspringt. */
+async function zoekOpnieuw(pagina) {
+  const deze = ++volger;
+  const vak = $('#r-info');
+  $('#r-opnieuw').disabled = true;
+  vak.innerHTML = infoHtml('zoekt');
+  vak.laatst = null;
+  meld(STAND.zoekt, 'zoekt');
+  await wacht(ZOEK_EVEN);
+  if (deze === volger) volgPagina(pagina);
+}
 /** Houdt de verbinding bij zolang de pagina open is, en laat het beeld zien als je meekijkt. */
 async function volgPagina(pagina) {
-  while (pagina.isConnected) {
+  const deze = ++volger;
+  const actief = () => pagina.isConnected && deze === volger;
+  while (actief()) {
     if (!document.hidden) {
       try {
         const begin = performance.now();
         await vindRing();
-        if (!pagina.isConnected) return;
+        if (!actief()) return;
         toonStand('er', { traag: performance.now() - begin > TRAAG });
         if (kijkt()) await kijkMee(pagina);
       } catch (e) {
-        if (!pagina.isConnected) return;
+        if (!actief()) return;
         toonStand('weg', { fout: e });
         zetKijken(false);
       }
     }
     // Wacht even, maar begin meteen als je op Kijk mee tikt.
     const tot = performance.now() + OPNIEUW;
-    while (pagina.isConnected && performance.now() < tot && !kijkt()) await wacht(100);
+    while (actief() && performance.now() < tot && !kijkt()) await wacht(100);
   }
 }
 /** Het beeld van de camera op de plek van de render. Klaar als je stopt of de pagina verlaat. */

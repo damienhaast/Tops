@@ -71,11 +71,19 @@ export function voegPotjeToe(uitslag) {
   db.games = [uitslag, ...db.games].sort((a, b) => b.at - a.at).slice(0, MAX_POTJES);
 }
 export const uid = () => Math.random().toString(36).slice(2, 9);
-/** Zet een reservekopie terug. Geeft een fout als de tekst geen kopie van Tops is. */
-export function zetTerug(tekst) {
+const isSpeler = p => typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.color);
+const isPotje = g => Number.isFinite(g?.at) && typeof g.mode === 'string' && Array.isArray(g.players) && g.players.every(isSpeler);
+/** Leest een gedownload bestand. Geeft een fout als het niet van Tops is. */
+export function leesKopie(tekst) {
   const s = JSON.parse(tekst);
-  if (!Array.isArray(s.players) || !Array.isArray(s.games)) throw Error('geen kopie');
-  localStorage.setItem(KEY, JSON.stringify(s));
+  if (!s?.players?.length || !s.players.every(isSpeler) || !s.games.every(isPotje)) throw Error('geen kopie');
+  return s;
+}
+/** Vervangt alles door een gelezen kopie. Hoort die niet bij het account van nu, dan log je daarna opnieuw in,
+    zodat potjes van een ander account niet vanzelf naar het jouwe gaan. */
+export function zetTerug(kopie) {
+  const zelfde = db.account && kopie.sync?.van === db.account.id;
+  localStorage.setItem(KEY, JSON.stringify({ ...kopie, account: zelfde ? db.account : null }));
   location.reload();
 }
 export function wisAlles() {

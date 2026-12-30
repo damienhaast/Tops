@@ -138,6 +138,7 @@ svg {
 }
 .view {
   height: 100%;
+  overflow-x: clip; /* wat van opzij binnenkomt, maakt de pagina niet breder */
   display: flex;
   flex-direction: column;
 }
@@ -2279,16 +2280,6 @@ input:is([type='text'], [type='password']) {
 input:is([type='text'], [type='password']):focus {
   border-color: var(--ink);
   outline: 0;
-}
-textarea {
-  width: 100%;
-  height: 180px;
-  border: 2px solid var(--line);
-  border-radius: var(--r);
-  background: var(--bg);
-  color: var(--ink);
-  padding: 10px;
-  font: inherit;
 }
 /* een formulier in een venster verandert niets aan de indeling */
 dialog form,
