@@ -3,12 +3,14 @@
 //   node training/start.cjs train zoek|pose|groot|punt <namen, met komma> <rondes> [verder vanaf] [uit]
 //   node training/start.cjs gewichten
 //   node training/start.cjs bord                (tekent app/img/dartbord.webp opnieuw)
-//   node training/start.cjs meet <eerste bord> <laatste bord> [ring]   (ring: camera aan de ring)
+//   node training/start.cjs meet <eerste bord> <laatste bord> [ring|zij]   (ring: plek van Halo, zij: telefoon opzij)
 //   node training/start.cjs stand <eerste bord> <laatste bord>
 //   node training/start.cjs fotos [keren met ruis]
 //   node training/start.cjs bol
 //   node training/start.cjs echt [aantal beurten]   (dartscribe, map TOPS_ECHT; alleen de toetssessies)
 //   node training/start.cjs echtbeelden             (oefenbeelden uit de andere sessies)
+// TEGELIJK=250 is het aantal oefenbestanden per ronde; elke ronde pakt andere, zodat alles in het geheugen past.
+// BLADEN=6 gebruikt minder tabbladen tegelijk, handig als er meer dingen draaien.
 // Oefenbeelden en tussenresultaten komen in de map TOPS_DATA (standaard: tijdelijke map).
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), pp = require('puppeteer-core');
 const ROOT = path.join(__dirname, '..'), DATA = process.env.TOPS_DATA || path.join(os.tmpdir(), 'tops-data'), [, , doe, ...a] = process.argv;
@@ -25,12 +27,12 @@ const server = http.createServer((q, s) => {
     if (process.env.OPT) await p.evaluate(async o => Object.assign((await import('/app/js/herkenning/pijlen-volgen.js')).opties, JSON.parse(o)), process.env.OPT);
     if (process.env.NET) await p.evaluate(async L => { const { netten } = await import('/app/js/herkenning/pijlen-volgen.js'), N = await import('/app/js/herkenning/netwerk.js'); for (const q of L.split(',')) { const [k, n] = q.split('='), b = await (await fetch('/data/' + n)).text(), len = atob(b).length / 2, spec = [N.SPEC_ZOEK, N.SPEC_POSE, N.SPEC_GROOT, N.SPEC_PUNT].find(s => s.reduce((t, [a, b]) => t + 9 * a * b + b, 0) === len); netten[k] = k === 'punt' ? new N.Net(b, spec, N.CW, N.CH) : new N.Net(b, spec, N.ZN, N.ZN); } }, process.env.NET); // andere netwerken meten: NET=zoeker=naam,punt=naam
     return p; };
-  const verdeel = async (van, tot, stap, n, fn) => { let nx = van; await Promise.all(Array.from({ length: n }, async () => { const p = await blad(); while (nx < tot) { const s = nx; nx += stap; await fn(p, s, Math.min(tot, s + stap)); } })); };
+  const verdeel = async (van, tot, stap, n, fn) => { let nx = van; await Promise.all(Array.from({ length: +process.env.BLADEN || n }, async () => { const p = await blad(); while (nx < tot) { const s = nx; nx += stap; await fn(p, s, Math.min(tot, s + stap)); } })); };
   if (doe === 'bord') { await (await blad()).evaluate(async () => (await import('/training/bord-tekenen.js')).bordVoorApp()); fs.copyFileSync(path.join(DATA, 'dartbord.webp'), path.join(ROOT, 'app/img/dartbord.webp')); }
   if (doe === 'beelden') await verdeel(+a[1], +a[2], 2, 12, (p, s, e) => p.evaluate(async (n, s, e) => (await import('/training/beelden.js')).reeks(n, s, e, 10), a[0] + s, s, e));
-  if (doe === 'train') { const rij = a[1].split(',').map(n => fs.readdirSync(DATA).filter(f => f.startsWith(n) && f.endsWith('.z')).map(f => f.slice(0, -2))), V = Math.round(20 / rij.length), namen = [...rij.flatMap(l => l.slice(0, V)), ...rij.flatMap(l => l.slice(V))]; // van elke soort een deel apart
-     await (await blad()).evaluate(async o => (await import('/training/trainen.js')).train(o), { soort: a[0], namen, val: rij.length * V, epochs: +a[2], uit: a[4] || a[0], start: a[3] === '-' ? undefined : a[3], lr: +process.env.LR || 3e-3 }); }
-  if (doe === 'meet') { const S = {}; await verdeel(+a[0], +a[1], 1, 12, async (p, s) => { const r = await p.evaluate(async (s, ring) => (await import('/training/meten.js')).meet(s, 3, ring), s, a[2] === 'ring'); for (const k in r) S[k] = (S[k] || 0) + r[k]; }); const pc = (x, y) => (x / y * 100).toFixed(1) + '%'; console.log(`${S.pijlen} pijlen | gemist ${pc(S.gemist, S.pijlen)} | juist vak ${pc(S.vak, S.pijlen)} | extra ${S.extra} | leeghalen gezien ${pc(S.leeg, S.beurten)} | te vroeg leeg ${S.vroeg}`); }
+  if (doe === 'train') { const rij = a[1].split(',').map(n => fs.readdirSync(DATA).filter(f => f.startsWith(n) && f.endsWith('.z')).map(f => f.slice(0, -2))), V = Math.round((+process.env.TOETS || 20) / rij.length), namen = [...rij.flatMap(l => l.slice(0, V)), ...rij.flatMap(l => l.slice(V))]; // van elke soort een deel apart
+     await (await blad()).evaluate(async o => (await import('/training/trainen.js')).train(o), { soort: a[0], namen, val: rij.length * V, epochs: +a[2], uit: a[4] || a[0], start: a[3] === '-' ? undefined : a[3], lr: +process.env.LR || 3e-3, tegelijk: +process.env.TEGELIJK || 250 }); }
+  if (doe === 'meet') { const S = {}, wacht = []; await verdeel(+a[0], +a[1], 1, 12, async (p, s) => { const r = await p.evaluate(async (s, stand) => (await import('/training/meten.js')).meet(s, 3, stand), s, a[2]); wacht.push(...r.wacht); delete r.wacht; for (const k in r) S[k] = (S[k] || 0) + r[k]; }); wacht.sort((x, y) => x - y); const pc = (x, y) => (x / y * 100).toFixed(1) + '%'; console.log(`${S.pijlen} pijlen | gemist ${pc(S.gemist, S.pijlen)} | juist vak ${pc(S.vak, S.pijlen)} | extra ${S.extra} | leeghalen gezien ${pc(S.leeg, S.beurten)} | te vroeg leeg ${S.vroeg} | gemeld na ${wacht[wacht.length >> 1]} ms, p90 ${wacht[wacht.length * .9 | 0]} ms (zonder rekentijd)`); }
   if (doe === 'stand') { const L = []; await verdeel(+a[0], +a[1], 2, 12, async (p, s, e) => { for (let i = s; i < e; i++) L.push(await p.evaluate(async i => (await import('/training/meten.js')).stand(i), i)); }); const q = (k, d) => { const v = L.map(r => r[k]).filter(v => v != null).sort((x, y) => x - y); return v[Math.min(v.length - 1, v.length * d | 0)]?.toFixed(2); }; console.log(`${L.length} borden | gevonden ${L.filter(r => r.gevonden).length} | verkeerd gevonden ${L.filter(r => r.fout).length} | fout ijkpunt ruw midden ${q('ruw', .5)} p90 ${q('ruw', .9)} mm, verfijnd midden ${q('fijn', .5)} p90 ${q('fijn', .9)} max ${q('fijn', 1)} mm | brandpunt/echt p10 ${q('f', .1)} midden ${q('f', .5)} p90 ${q('f', .9)}`); }
   if (doe === 'echt' || doe === 'echtbeelden') {
     const E = process.env.TOPS_ECHT || path.join(DATA, 'dartscribe'), ses = fs.readdirSync(path.join(E, 'throws')).sort(), toets = ses.filter((_, i) => i % 5 === 2), G = [];

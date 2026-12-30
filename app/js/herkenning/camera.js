@@ -2,10 +2,21 @@
 import { R, polar } from '../spel/bord.js';
 import { ANCHORS, solveH, apply, pose } from './geometrie.js';
 import { calibrate } from './bord-zoeken.js';
-import { Tracker } from './pijlen-volgen.js';
+import { Tracker, netten } from './pijlen-volgen.js';
+import { zetOpChip } from './gpu.js';
 import { SimCamera } from './demo-bord.js';
 import { RingCamera } from './ring.js';
 import { Rechttrekker, naarRecht } from './lens.js';
+
+const SNEL = 40; // ms tussen twee beelden als er net iets bewoog
+const RUSTIG = 75; // en als er niets gebeurt
+let versneld; // de netwerken gaan een keer naar de videochip
+
+/** Laat de videochip rekenen als het toestel dat kan. */
+async function versnel() {
+  await zetOpChip(netten.punt);
+  await zetOpChip(netten.zoeker);
+}
 
 let worker, jobs = new Map(), jobId = 0;
 /** Bord zoeken in een aparte thread, zodat het beeld blijft lopen. */
@@ -155,6 +166,7 @@ export const Cam = {
       onDart: d => this.on.dart?.(d), onState: s => this.on.state?.(s),
       onCleared: () => { this.on.cleared?.(); this.realign(); },
     });
+    versneld ??= versnel().catch(() => {});
     let gezien = 0; // het laatste beeld van de ring dat is bekeken
     t.rustig = true; // rekenen in stukjes, zodat animaties doorlopen
     const loop = () => {
@@ -162,8 +174,8 @@ export const Cam = {
       if (this.kind === 'camera' && this.src?.paused) this.src.play().catch(() => {});
       // De ring geeft maar een paar beelden per seconde. Twee keer hetzelfde beeld lijkt stilstand, dus wacht op een nieuw.
       const oud = this.ring && !t.werk && this.ring.beeld === gezien; if (this.ring && !t.werk) gezien = this.ring.beeld;
-      if (this.src && !oud && !document.hidden && (this.kind !== 'camera' || this.src.readyState >= 2)) { try { t.tick(performance.now()); this.on.frame?.(); } catch (e) { console.error(e); } }
-      this.timer = setTimeout(loop, t.werk ? 8 : 75);
+      if (this.src && !oud && !document.hidden && (this.kind !== 'camera' || this.src.readyState >= 2)) { const bezig = !!t.werk; try { t.tick(performance.now()); if (!bezig) this.on.frame?.(); } catch (e) { console.error(e); } }
+      this.timer = setTimeout(loop, t.werk ? 0 : t.still < 1000 ? SNEL : RUSTIG);
     };
     loop();
   },

@@ -5,8 +5,8 @@ import { polar } from '../app/js/spel/bord.js';
 import { cropTip, boardToCell, CW, CH, ZN } from '../app/js/herkenning/netwerk.js';
 
 /** Eén bord met een reeks worpen. Geeft uitsneden (x) en antwoorden (y) voor de zoeker en de punt; ZT = waar de flights zitten. */
-export function maak(seed, reeksen, ring) {
-  const W = new Wereld(seed, ring), { rnd, U, N, pick } = W.T, Z = [], ZY = [], ZT = [], P = [], PY = [];
+export function maak(seed, reeksen, stand) {
+  const W = new Wereld(seed, stand), ring = W.T.echt, { rnd, U, N, pick } = W.T, Z = [], ZY = [], ZT = [], P = [], PY = [];
   const t = new Tracker({ grab: W.grab, pts: W.pts, vw: W.width, vh: W.height }), r = t.reg;
   const pak = () => { W.beeld(); return t.take(); };
   const verschuif = s => { W.shift = [W.shift[0] + N() * s, W.shift[1] + N() * s]; W.rot += N() * s * .001; W.gain = Math.max(.7, Math.min(1.35, W.gain * (1 + N() * .03 * s))); W.warm = Math.max(-.06, Math.min(.06, W.warm + N() * .012 * s)); };
@@ -44,9 +44,10 @@ export function maak(seed, reeksen, ring) {
   }
   return { Z, ZY, ZT, P, PY };
 }
-/** Naam begint met 'mix'? Dan een deel gewone borden en een deel met de camera aan de ring. */
+/** Naam begint met 'mix'? Dan van elke 12 borden 5 vanaf Halo, 5 met een telefoon opzij en 2 met een andere hoek. */
+const standVan = (naam, bord) => (naam.startsWith('mix') ? ['ring', 'zij', 'ring', 'zij', undefined, 'ring', 'zij', 'ring', 'zij', undefined, 'ring', 'zij'][bord % 12] : undefined);
 export async function reeks(naam, van, tot, reeksen) {
-  const A = { Z: [], ZY: [], ZT: [], P: [], PY: [] }; for (let s = van; s < tot; s++) { const m = maak(s, reeksen, naam.startsWith('mix') && s % 12 > 4); // 'mix': 7 van de 12 borden met de camera aan de ring
+  const A = { Z: [], ZY: [], ZT: [], P: [], PY: [] }; for (let s = van; s < tot; s++) { const m = maak(s, reeksen, standVan(naam, s));
      for (const k in A) for (const v of m[k]) A[k].push(v); }
   const plak = (L, n) => { const u = new Uint8Array(L.length * n); L.forEach((c, i) => u.set(c, i * n)); return u; };
   for (const [n, d] of [['z', plak(A.Z, ZN * ZN * 6)], ['zy', new Float32Array(A.ZY)], ['zt', new Float32Array(A.ZT)], ['p', plak(A.P, CW * CH * 6)], ['py', new Float32Array(A.PY)]]) await fetch(`/data/${naam}.${n}`, { method: 'POST', body: d });

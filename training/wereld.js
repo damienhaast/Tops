@@ -18,14 +18,29 @@ const FM = 453.34, foto = tekenBord({ maat: 832, half: FM / 2 });
 let fotoData; { const c = new OffscreenCanvas(foto.width, foto.height), g = c.getContext('2d'); g.drawImage(foto, 0, 0); fotoData = g.getImageData(0, 0, foto.width, foto.height); }
 const doek = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
+/** Telefoon opzij: op een plank vlakbij, op een statief ernaast of bij de werplijn. Ingezoomd tot het bord het beeld vult. */
+function opzij(T, staand) {
+  const { rnd, U, N } = T;
+  const [width, height] = staand ? [720, 1280] : [1280, 720];
+  const dist = rnd() < .5 ? U(420, 900) : U(900, 2600);
+  const yaw = U(28, 70) * (rnd() < .5 ? -1 : 1);
+  const pitch = rnd() < .7 ? U(-15, 20) : U(-35, 35);
+  const f = T.f = dist / U(480, 640) * 720; // zoveel mm past er in de korte zijde
+  return { width, height, yaw, pitch, roll: N() * 4, dist, f };
+}
+
 export class Wereld extends SimCamera {
-  /** ring: camera boven de 20 aan een ledring, met een brede lens, wandlatten en donkere of doorzichtige flights. */
-  constructor(seed, ring = false) {
-    const T = maakToeval(seed), { rnd, U, N } = T; T.ring = ring;
+  /**
+   * stand: 'ring' is de plek van Halo, boven de 20 met een brede lens. 'zij' is een telefoon opzij van het bord,
+   * van vlakbij tot naast de werplijn. Zonder stand hangt de camera ergens schuin voor het bord.
+   */
+  constructor(seed, stand) {
+    const ring = stand === true || stand === 'ring', zij = stand === 'zij';
+    const T = maakToeval(seed), { rnd, U, N } = T; T.ring = ring; T.echt = ring || zij; // echt: gewone kamer, brede ringen en donkere pijlen
     let yaw = U(24, 60) * (rnd() < .5 ? -1 : 1), pitch = U(-30, 30);
     if (rnd() < .2) { yaw = U(-12, 12); pitch = U(25, 52) * (rnd() < .7 ? -1 : 1); }
     Wereld.T = T; // nodig voordat super klaar is
-    const staand = rnd() < .45; super(ring ? { ...(staand ? { width: 960, height: 1280 } : { width: 1280, height: 960 }), yaw: N() * 5, pitch: -46 + N() * 5, roll: N() * 3, dist: U(340, 520), f: T.f = U(.4, .62) * 1280 * (staand ? .95 : 1) } : { ...(staand ? { width: 720, height: 1280 } : {}), yaw, pitch, roll: N() * 4, dist: U(560, 1000), f: T.f = U(850, 1500) * (staand ? .85 : 1) }); this.f = T.f;
+    const staand = rnd() < .45; super(zij ? opzij(T, staand) : ring ? { ...(staand ? { width: 960, height: 1280 } : { width: 1280, height: 960 }), yaw: N() * 5, pitch: -46 + N() * 5, roll: N() * 3, dist: U(340, 520), f: T.f = U(.4, .62) * 1280 * (staand ? .95 : 1) } : { ...(staand ? { width: 720, height: 1280 } : {}), yaw, pitch, roll: N() * 4, dist: U(560, 1000), f: T.f = U(850, 1500) * (staand ? .85 : 1) }); this.f = T.f; this.stand = stand;
     this.T = T; this.bl = Math.max(0, U(-.4, 1.3)); this.nz = U(1, 9);
     this.shift = [0, 0]; this.rot = 0; this.gain = 1; this.warm = 0; this.shade = null; this.person = null; this.fly = null;
     this.stil = doek(this.width, this.height); this.ruis = Float32Array.from({ length: 65536 }, () => N() * .8);
@@ -41,7 +56,7 @@ export class Wereld extends SimCamera {
     st.lx = U(-1, 1) * 200; st.ly = U(-250, 150); st.fall = U(500, 2500); st.g = U(.5, 1.25); st.tint = [U(.9, 1.1), 1, U(.85, 1.12)]; st.tex = U(3, 22);
     st.foto = rnd() < .4; st.fc = U(.8, 1.25); st.fl = U(-20, 20); const holes = []; for (let i = 0; i < U(0, 90); i++) { const p = polar(U(0, 360), Math.abs(N()) * 70 + (rnd() < .4 ? 70 : 0)); holes.push([p[0], p[1], U(.6, 2.2), U(-40, 30)]); }
     const g = this.bg.getContext('2d', { willReadFrequently: true }), w = this.width, h = this.height, im = g.createImageData(w, h), d = im.data;
-    const ring = Wereld.T.ring, kamer = ring && this.kamer(), M = ring ? { tIn: R.tIn - U(-.2, 1.8), tOut: R.tOut + U(-.2, 1.2), dIn: R.dIn - U(-.2, 1.8), dOut: R.dOut + U(-.2, 1.6) } : R; this.ringen = ring ? [M.tIn - R.tIn, M.tOut - R.tOut, M.dIn - R.dIn, M.dOut - R.dOut] : undefined; if (ring) { st.foto = rnd() < .15; if (st.foto) this.ringen = undefined; st.cijferring = rnd() < .7 ? U(205, 220) : 0; }
+    const ring = Wereld.T.echt, kamer = ring && this.kamer(), M = ring ? { tIn: R.tIn - U(-.2, 1.8), tOut: R.tOut + U(-.2, 1.2), dIn: R.dIn - U(-.2, 1.8), dOut: R.dOut + U(-.2, 1.6) } : R; this.ringen = ring ? [M.tIn - R.tIn, M.tOut - R.tOut, M.dIn - R.dIn, M.dOut - R.dOut] : undefined; if (ring) { st.foto = rnd() < .15; if (st.foto) this.ringen = undefined; st.cijferring = rnd() < .7 ? U(205, 220) : 0; }
     const col = (x, y) => {
       const r = Math.hypot(x, y); if (ring && r > R.board) return kamer(x, y); if (st.cijferring && Math.abs(r - st.cijferring) < 1.6) return [225, 225, 225]; if (st.foto && r < 224) { const F = fotoData, i = (Math.min(F.height - 1, (y / FM + .5) * F.height | 0) * F.width + Math.min(F.width - 1, (x / FM + .5) * F.width | 0)) * 4; return [0, 1, 2].map(k => (F.data[i + k] - 110) * st.fc + 110 + st.fl); } if (r > 345) return st.wall; if (r > R.board) return st.sur;
       const a = (Math.atan2(x, -y) * 57.29578 + 369) % 360, i = Math.floor(a / 18), k = i % 2;
@@ -87,7 +102,7 @@ export class Wereld extends SimCamera {
     s.sh = pick([[23, 24, 26], [230, 230, 230], [190, 30, 30], [30, 70, 190], [120, 120, 125]]); s.fr = U(14, 21); s.fl = U(32, 46);
     s.fa = pick([[29, 99, 216], [240, 240, 238], [20, 20, 22], [200, 40, 40], [40, 160, 90], [240, 200, 40]]); s.fb = rnd() < .6 ? s.fa : pick([[240, 240, 238], [20, 20, 22], [150, 150, 150]]);
     s.glans = U(0, .7); s.gp2 = U(-.35, .35); s.zacht = rnd() < .5 ? U(1, 7) : 0; s.shadows = [...Array(rnd() < .15 ? 0 : rnd() < .6 ? 1 : 2)].map(() => [U(-.6, .6), U(-.3, .7), U(.12, .5)]); 
-    if (T.ring) { // donker, doorzichtig en vaak wat langer; ledlicht van alle kanten geeft veel vage schaduwen
+    if (T.echt) { // donker, doorzichtig en vaak wat langer; ledlicht van alle kanten geeft veel vage schaduwen
       if (rnd() < .6) { s.fa = jit(pick([[22, 22, 26], [40, 36, 44], [55, 50, 45], [30, 40, 70]]), 5); s.fb = rnd() < .7 ? s.fa : jit([70, 60, 80], 15); s.bar = jit(pick([[40, 40, 44], [70, 66, 60], [25, 25, 28], [120, 110, 90]]), 8); s.sh = [23, 24, 26]; }
       s.door = rnd() < .45 ? U(.35, .85) : 1; s.druk = rnd() < .6 ? jit(pick([[190, 180, 70], [180, 90, 170], [120, 200, 160], [200, 200, 200]]), 15) : null; if (rnd() < .35) s.fl *= U(1.1, 1.35);
       if (rnd() < .6) { s.zacht = U(3, 9); s.shadows = Array.from({ length: U(2, 6) | 0 }, (_, i) => { const a = U(0, 6.28); return [Math.cos(a) * U(.3, .9), Math.sin(a) * U(.3, .9), U(.03, .12)]; }); }
@@ -106,10 +121,15 @@ export class Wereld extends SimCamera {
     const P = this.P, s = this.ds, st = this.st;
     const poly = (p, c) => { g.fillStyle = c; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); };
     const seg = (a, b, wa, wb, c) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, A = wa * a[2] / 2, B = wb * b[2] / 2; poly([[a[0] + nx * A, a[1] + ny * A], [b[0] + nx * B, b[1] + ny * B], [b[0] - nx * B, b[1] - ny * B], [a[0] - nx * A, a[1] - ny * A]], c); };
+    /** Teken alleen rond deze punten. Een zachte schaduw over het hele beeld is erg traag. */
+    const vak = (p, mm, px) => {
+      const r = Math.max(...p.map(q => q[2])) * mm + px, X = p.map(q => q[0]), Y = p.map(q => q[1]), x = Math.floor(Math.min(...X) - r), y = Math.floor(Math.min(...Y) - r);
+      g.beginPath(); g.rect(x, y, Math.ceil(Math.max(...X) + r) - x, Math.ceil(Math.max(...Y) + r) - y); g.clip();
+    };
     const e1 = s.nl, e2 = e1 + s.bl, e3 = e2 + s.sl, L = e3 + s.fl * .75, lit = (c, k) => css(c.map((v, i) => v * k * Math.min(1.15, st.g) * st.tint[i]));
     for (const pass of schaduw ? [0, 1] : [1]) for (const d of darts) {
       const at = z => [d.x + d.tx * z, d.y + d.ty * z, z + (d.uit || 0)], Q = z => P(...at(z));
-      if (!pass) { g.filter = s.zacht ? `blur(${s.zacht}px)` : 'none'; for (const h of s.shadows) { const S = z => { const p = at(z); return P(p[0] + z * h[0], p[1] + z * h[1], 0); }; g.globalAlpha = h[2]; seg(S(0), S(e3), 2.2, 6, '#000'); seg(S(e3 - 8), S(L), 16, 2 * s.fr * .8, '#000'); } g.globalAlpha = 1; g.filter = 'none'; continue; }
+      if (!pass) { g.filter = s.zacht ? `blur(${s.zacht}px)` : 'none'; for (const h of s.shadows) { const S = z => { const p = at(z); return P(p[0] + z * h[0], p[1] + z * h[1], 0); }; g.save(); vak([S(0), S(L)], s.fr * 2, s.zacht * 3 + 4); g.globalAlpha = h[2]; seg(S(0), S(e3), 2.2, 6, '#000'); seg(S(e3 - 8), S(L), 16, 2 * s.fr * .8, '#000'); g.restore(); } g.filter = 'none'; continue; }
       seg(Q(0), Q(e1), s.nw * .7, s.nw, lit(s.need, 1)); seg(Q(e1), Q(e2), s.bw * .9, s.bw, lit(s.bar, 1));
       for (let z = e1 + 3; z < e2 - 2; z += s.gp) seg(Q(z), Q(z + s.gp * .35), s.bw * .95, s.bw * .95, lit(s.bar, s.groove));
       if (s.glans) { const a = Q(e1), b = Q(e2), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = s.gp2 * s.bw * a[2], n = [-(b[1] - a[1]) / l * o, (b[0] - a[0]) / l * o]; g.globalAlpha = s.glans; seg([a[0] + n[0], a[1] + n[1], a[2]], [b[0] + n[0], b[1] + n[1], b[2]], s.bw * .18, s.bw * .18, lit([235, 238, 242], 1)); g.globalAlpha = 1; }
@@ -140,7 +160,7 @@ export class Wereld extends SimCamera {
 /** Speelt beurten na en geeft terug wat er echt gebeurde. stap(ms) wordt bij elk beeld aangeroepen. */
 export function speel(W, beurten, stap, log) {
   const { rnd, U, N, pick } = W.T; let t = 0;
-  const wacht = (ms, elk) => { const eind = t + ms; while (t < eind) { elk?.(1 - (eind - t) / ms); W.beeld(W.tril || 0); stap(t); t += 75; } };
+  const wacht = (ms, elk) => { const eind = t + ms; while (t < eind) { elk?.(1 - (eind - t) / ms); W.beeld(W.tril || 0); stap(t); t += W.stap || 75; } };
   wacht(900);
   for (let b = 0; b < beurten; b++) {
     if (rnd() < .5) W.kit(); const dicht = rnd() < .55, basis = rnd() < .5 ? [0, -103] : polar(U(0, 360), Math.sqrt(rnd()) * 150), sp = W.T.ring && rnd() < .4 ? U(2, 7) : U(6, 24);

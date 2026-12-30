@@ -63,3 +63,31 @@ De bordfoto in `wereld.js` is vervangen door het eigen, getekende bord. Aan de h
 
 - Vergelijk nieuwe metingen met de rechterkolom, niet met de cijfers hierboven: de testbeelden zijn anders.
 - Het verschil bij "juist vak" kan toeval zijn. Een mogelijke oorzaak is dat de netwerken op beelden met de oude foto getraind zijn; dat is niet onderzocht.
+
+## Opnieuw getraind en sneller, 30 december 2026
+
+De netwerken zijn vanaf nul getraind op alleen het eigen bord: 5 van de 12 borden vanaf de plek van Halo, 5 met een telefoon opzij, 2 vanaf een andere hoek. Tops wacht korter en rekent op de GPU als dat kan. `meet` kent nu ook `ring` en `zij`, en telt de tijd tussen inslag en melding, zonder rekentijd. Het naspelen gebruikt nu het tempo van de app: elke 40 ms een beeld, bij Halo elke 250 ms. Eerder was dat overal 75 ms; de oude cijfers hieronder zijn daarmee gemeten.
+
+900 pijlen per regel. "Oud" is de app van voor deze stap.
+
+| Borden | Stand | Juist vak, oud | Nieuw | Gemist, oud | Nieuw | Extra, oud | Nieuw | Gemeld na, oud | Nieuw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100000 tot 100100 | Halo | 88,2% | 92,9% | 4,8% | 3,2% | 47 | 27 | 600 ms | 500 ms |
+| 100000 tot 100100 | Opzij | 88,8% | 91,2% | 4,6% | 2,7% | 16 | 18 | 600 ms | 400 ms |
+| 100000 tot 100100 | Anders | 88,7% | 91,3% | 5,2% | 3,6% | 16 | 28 | 600 ms | 400 ms |
+| 100100 tot 100200 | Halo | 90,0% | 94,4% | 5,6% | 3,1% | 30 | 38 | 600 ms | 500 ms |
+| 100100 tot 100200 | Opzij | 88,1% | 92,2% | 4,7% | 2,2% | 17 | 15 | 600 ms | 400 ms |
+| 100100 tot 100200 | Anders | 91,2% | 92,0% | 5,1% | 3,1% | 16 | 26 | 600 ms | 400 ms |
+
+- De winst komt vooral van het wachten: 2 in plaats van 3 beelden middelen en 130 in plaats van 190 ms stil. Met de oude netwerken gaf dat op borden 100100 tot 100200 al 93,8, 92,2 en 91,9%. De wachttijd is gekozen op borden 100000 tot 100060.
+- Nog meer nagespeelde beelden leveren waarschijnlijk weinig op. Echte worpen zijn de volgende stap.
+- Een grotere zoeker (180.000 getallen, 70 rondes) was op deze borden gelijk, maar op de echte foto's van reeks 4 veel slechter. Hij zit niet in de app.
+
+| Echte foto's, reeks 4 (vaste camera) | Goed, zonder ruis (van 3) | Goed, met ruis (van 36) |
+| --- | --- | --- |
+| Oud | 3, met 1 extra | 25 |
+| Nieuw | 2, en een T20 werd T5 | 35 |
+| Grotere zoeker | 1 | 16 |
+
+- Het zijn maar 3 pijlen, dus geen bewijs. Reeks 2 en 3 blijven geblokkeerd, zoals eerder.
+- Van worp tot melding op het demobord, op de laptop: ongeveer 0,96 s oud, 0,43 s nieuw zonder GPU en 0,35 s met GPU (mediaan van 6). Niet gemeten op een telefoon. De processor vertragen in Chrome helpt niet: dan lopen ook de klokken achter.

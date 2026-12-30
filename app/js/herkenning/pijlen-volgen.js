@@ -7,8 +7,9 @@ import { PUNT, ZOEKER } from './gewichten.js';
 
 /** De netwerken; bij het meten kan training/ er andere in zetten. */
 export const netten = { punt: new Net(PUNT, SPEC_PUNT, CW, CH), zoeker: new Net(ZOEKER, SPEC_ZOEK, ZN, ZN) };
-/** stapel: zoveel stille beelden middelen tegen ruis; donker: hoeveel zwaarder een verschil telt op een donkere plek. */
-export const opties = { stapel: 3, donker: .9 };
+/** stapel: zoveel stille beelden middelen tegen ruis; stil: zo lang (ms) moet het beeld stilstaan; donker: hoeveel zwaarder een verschil telt op een donkere plek. */
+export const opties = { stapel: 2, stil: 130, donker: .9 };
+const HAP = 6; // zoveel ms achter elkaar rekenen, daarna mag het scherm weer
 const PROC = 1000;   // lange zijde van het analysebeeld
 const LEN = 142;    // zichtbare lengte van een pijl in mm, punt tot flight
 
@@ -55,21 +56,31 @@ export class Tracker {
   }
   reset() {
     this.ref = this.empty = this.prev = this.feat = null; this.darts = []; this.count = this.seen = 0; this.T = 26; this.person = false;
-    this.lastMotion = this.t0 = -1e9; this.retry = 0; this.werk = null; this.pending = true; this.state = 'start';
+    this.lastMotion = this.t0 = -1e9; this.retry = 0; this.werk = this.wacht = null; this.pending = true; this.state = 'start';
   }
   setState(s) { if (s !== this.state) { this.state = s; this.onState?.(s); } }
 
   /** Een beeld voor de middeling. Geeft true als er genoeg zijn. */
-  spaar() { const { x0, y0, sw, sh, w, h } = this.reg; (this.stapel ??= []).push(this.grab(x0, y0, sw, sh, w, h).data); return this.stapel.length >= opties.stapel; }
+  spaar() {
+    const { x0, y0, sw, sh, w, h } = this.reg;
+    this.stapel ??= [];
+    this.stapel.push(this.grab(x0, y0, sw, sh, w, h).data);
+    if (this.stapel.length > opties.stapel) this.stapel.shift();
+    return this.stapel.length >= opties.stapel;
+  }
   take() {
     if (!this.stapel?.length) this.spaar();
     const { w, h } = this.reg, L = this.stapel, n1 = L.length; this.stapel = null; let d = L[0];
     if (n1 > 1) { d = new Uint8ClampedArray(d.length); for (let i = 0; i < d.length; i++) { let t = 0; for (let k = 0; k < n1; k++) t += L[k][i]; d[i] = t / n1; } }
-    // 3x3 blur per kanaal tegen ruis
-    const o = new Uint8ClampedArray(w * h * 3), row = w * 4;
+    // 3x3 blur per kanaal tegen ruis: eerst 1-2-1 opzij, dan 1-2-1 omhoog
+    const o = new Uint8ClampedArray(w * h * 3), m = new Uint16Array(w * h * 3), rij = w * 3;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const j = (y * w + x) * 4, u = y ? -row : 0, n = y < h - 1 ? row : 0, l = x ? -4 : 0, r = x < w - 1 ? 4 : 0, i = (y * w + x) * 3;
-      for (let c = 0; c < 3; c++) { const q = j + c; o[i + c] = (d[q] * 4 + (d[q + u] + d[q + n] + d[q + l] + d[q + r]) * 2 + d[q + u + l] + d[q + u + r] + d[q + n + l] + d[q + n + r]) >> 4; }
+      const j = (y * w + x) * 4, i = (y * w + x) * 3, l = x ? j - 4 : j, r = x < w - 1 ? j + 4 : j;
+      m[i] = d[l] + 2 * d[j] + d[r]; m[i + 1] = d[l + 1] + 2 * d[j + 1] + d[r + 1]; m[i + 2] = d[l + 2] + 2 * d[j + 2] + d[r + 2];
+    }
+    for (let y = 0; y < h; y++) {
+      const op = y ? -rij : 0, neer = y < h - 1 ? rij : 0, eind = (y + 1) * rij;
+      for (let i = y * rij; i < eind; i++) o[i] = (m[i + op] + 2 * m[i] + m[i + neer]) >> 4;
     }
     return o;
   }
@@ -185,9 +196,19 @@ export class Tracker {
     return out;
   }
 
-  /** Aanroepen bij elk camerabeeld (ongeveer 12 keer per seconde). */
+  /** Rekent een hap verder aan het vorige beeld. Wacht op de videochip als die bezig is. */
+  werkDoor() {
+    const { werk } = this, eind = performance.now() + HAP;
+    while (!this.wacht && performance.now() < eind) {
+      const { done, value } = werk.next();
+      if (done) { if (this.werk === werk) this.werk = null; return; }
+      if (value instanceof Promise) { this.wacht = value; value.then(() => { if (this.wacht === value) this.wacht = null; }); }
+    }
+  }
+  /** Aanroepen bij elk camerabeeld (12 tot 25 keer per seconde). */
   tick(now) {
-    if (this.werk) { if (this.werk.next().done) this.werk = null; return; } // nog bezig met het vorige beeld
+    if (this.werk) return this.werkDoor(); // nog bezig met het vorige beeld
+    const stap = now - (this.vorigeTik ?? now); this.vorigeTik = now;
     const { x0, y0, sw, sh } = this.reg, k = 150 / Math.max(sw, sh), w = Math.round(sw * k), h = Math.round(sh * k);
     const d = this.grab(x0, y0, sw, sh, w, h).data, cur = new Uint8Array(w * h);
     for (let i = 0; i < cur.length; i++) cur[i] = (d[i * 4] * 2 + d[i * 4 + 1] * 5 + d[i * 4 + 2]) >> 3;
@@ -195,9 +216,10 @@ export class Tracker {
     if (this.prev && this.prev.length === cur.length) for (let i = 0; i < cur.length; i++) if (Math.abs(cur[i] - this.prev[i]) > 17) mv++;
     this.prev = cur;
     if (mv > 5) { this.lastMotion = now; this.pending = true; this.retry = 0; this.stapel = null; if (this.ref) this.setState('motion'); }
-    this.still = now - this.lastMotion; if (this.still < 190 || now < this.retry) return;
+    this.still = now - this.lastMotion; if (now < this.retry) return;
     if (!this.pending && now - this.t0 < 2500) return;
-    if (!this.spaar()) return;
+    if (this.still < opties.stil - (opties.stapel - 1) * stap) return; // bijna lang genoeg stil: bewaar de beelden alvast
+    const genoeg = this.spaar(); if (!genoeg || this.still < opties.stil) return;
     this.t0 = now; this.retry = now + 500; this.pending = false;
     if (this.rustig) this.werk = this.work(); else this.analyze();
   }

@@ -39,7 +39,9 @@ Darts-app die pijlen telt met de camera van de telefoon. Installeerbare web-app 
 - De stipjes van Halo en vrienden werken zichzelf op verzoek bij, zonder tik: Halo elke 3 seconden (`volgRing`), vrienden elke 5 seconden op Start en Spelers (`TEKEN_STIP` in `online.js`).
 - De pagina van Halo is op verzoek voor gewone gebruikers: geen ip-adressen, koppelen in drie stappen en zoveel mogelijk van zijn stand laten zien, met tips als hij er niet is. De code van de ESP32 blijft zoals hij is. Wat we van Halo onthouden (wifi, camera, laatst gezien) staat in `db.halo`, alleen op het toestel.
 - Een tweede telefoon als camera is op verzoek weggehaald. Zet hem niet terug.
-- Meet elke wijziging aan de herkenning met `training/start.cjs meet`, voor en na.
+- Meet elke wijziging aan de herkenning met `training/start.cjs meet`, voor en na, ook met `ring` (plek van Halo) en `zij` (telefoon opzij).
+- De netwerken rekenen op de GPU van de telefoon als dat kan (`js/herkenning/gpu.js`). Verander je `netwerk.js`, houd `gpu.js` dan gelijk.
+- Train alleen op nagespeelde beelden met het eigen bord, niet op dartscribe of foto's van anderen: Damien wil Tops commercieel gebruiken. Halo houdt één camera, draadloos.
 
 ## Regels
 

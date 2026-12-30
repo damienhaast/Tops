@@ -159,9 +159,15 @@ Drie seconden op BOOT drukken wist de wifi. Kent hij een wifi, dan blijft hij di
 
 Het rekenwerk is in stukjes geknipt, zodat animaties op een tragere telefoon doorlopen.
 
+### Rekenen op de GPU
+
+`gpu.js` laat de GPU van de telefoon de netwerken uitrekenen (WebGPU). Bij het begin van het tellen rekent Tops elk netwerk één keer na: klopt de uitkomst niet met `netwerk.js`, of is de GPU trager, dan blijft `netwerk.js` het doen. Valt de GPU later weg, dan gaat het vanzelf verder met `netwerk.js`.
+
+Na een inslag wacht Tops tot het beeld 130 ms stilstaat en middelt hij 2 beelden (`opties` in `pijlen-volgen.js`). Net na beweging kijkt hij elke 40 ms, anders elke 75 ms.
+
 ### Trainen en meten
 
-De netwerken zijn getraind op bijna 45.000 nagespeelde beelden van 1.500 borden, met steeds andere borden, pijlen, hoeken, licht, schaduw, ruis en mensen voor het bord. Een deel gebruikte een bordfoto die er niet meer in zit; nieuwe beelden gebruiken het eigen bord. Er zijn geen beelden van echte worpen gebruikt.
+De netwerken zijn op 30 december 2026 vanaf nul getraind op 96.680 nagespeelde beelden van ruim 3.200 borden (de punt op 187.147 close-ups), met steeds andere borden, pijlen, licht, schaduw, ruis en mensen voor het bord. Van elke 12 borden zijn er 5 gezien vanaf de plek van Halo, 5 met een telefoon opzij (van vlakbij tot naast de werplijn) en 2 vanaf een andere hoek. Alleen het eigen, getekende bord is gebruikt: geen foto's van borden en geen echte worpen.
 
 | Bestand | Wat het doet |
 | --- | --- |
@@ -185,7 +191,7 @@ Nagekeken op 28 december 2026.
 
 | Bron | Licentie | Gebruikt |
 | --- | --- | --- |
-| [dartscribe](https://huggingface.co/datasets/geforcefan/dartscribe), echte worpen van Ercan Akyürek | CC BY-SA 4.0 | Ja, voor trainen en meten. De foto's zelf staan niet in deze repo |
+| [dartscribe](https://huggingface.co/datasets/geforcefan/dartscribe), echte worpen van Ercan Akyürek | CC BY-SA 4.0 | Niet voor de netwerken in de app. `training/dartscribe.js` kan ermee meten; train er niet op, want het is onduidelijk of je netwerk dan onder dezelfde licentie moet |
 | [cyclefive/dart-tip](https://huggingface.co/cyclefive/dart-tip) | AGPL-3.0 (Ultralytics YOLO) | Nee |
 | [bnww/dart-sense](https://github.com/bnww/dart-sense) (YOLOv8) | Alleen niet-commercieel, niet verspreiden | Nee |
 | [Der-Penz/Scored](https://github.com/Der-Penz/Scored) | Geen licentie gevonden | Nee |

@@ -92,12 +92,25 @@ export async function controle() {
   for (const [soort, spec, w, h] of [['zoek', SPEC_ZOEK, ZN, ZN], ['punt', SPEC_PUNT, CW, CH]]) { const T = await Trainer.maak(spec, w, h, 32, soort), x = new Float32Array(32 * w * h * 6).fill(.3), t = new Float32Array(32 * T.out); await T.stap(x, t, 0, false); const t0 = performance.now(); for (let i = 0; i < 10; i++) await T.stap(x, t, 0, false); uit.push(`${soort} volle batch ${((performance.now() - t0) / 10).toFixed(0)} ms`); }
   return uit.join('\n');
 }
-/** Traint op /data/<naam>.* bestanden. val = aantal bestanden dat apart blijft (andere borden). */
-export async function train({ soort, namen, val, epochs, B = 32, lr = 3e-3, uit, start }) {
+/**
+ * Traint op /data/<naam>.* bestanden. val = aantal bestanden dat apart blijft (andere borden).
+ * tegelijk = zoveel bestanden per ronde in het geheugen; de volgende ronde krijgt andere, tot alles is geweest.
+ */
+export async function train({ soort, namen, val, epochs, B = 32, lr = 3e-3, uit, start, tegelijk = 250 }) {
   const zoek = soort !== 'punt', pose = soort === 'pose', [spec, w, h, k] = zoek ? [{ zoek: SPEC_ZOEK, pose: SPEC_POSE, groot: SPEC_GROOT }[soort], ZN, ZN, 'z'] : [SPEC_PUNT, CW, CH, 'p'], G = w * h * 6, ny = zoek ? 6 : 2, D = [];
   const haal = async n => { const [x, y] = await Promise.all([k, k + 'y'].map(e => fetch(`/data/${n}.${e}`).then(r => r.arrayBuffer()))); return { x: new Uint8Array(x), y: new Float32Array(y), s: pose && new Float32Array(await (await fetch(`/data/${n}.zt`)).arrayBuffer()) }; };
-  for (let i = 0; i < namen.length; i += 12) D.push(...await Promise.all(namen.slice(i, i + 12).map(haal)));
-  const lijst = (a, b) => D.slice(a, b).flatMap((d, i) => Array.from({ length: d.y.length / ny }, (_, j) => [a + i, j])), V = lijst(0, val), A = lijst(val, D.length), T = await Trainer.maak(spec, w, h, B, soort), per = A.length / B | 0, N = per * epochs, t0 = performance.now(), R = Math.random;
+  const haalAlle = async L => { const u = []; for (let i = 0; i < L.length; i += 12) u.push(...await Promise.all(L.slice(i, i + 12).map(haal))); return u; };
+  const schud = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; };
+  D.push(...await haalAlle(namen.slice(0, val)));
+  let rij = [];
+  /** Zet andere oefenbestanden in het geheugen. */
+  const wissel = async () => {
+    if (rij.length < Math.min(tegelijk, namen.length - val)) rij = [...rij, ...schud(namen.slice(val).filter(n => !rij.includes(n)))];
+    D.length = val;
+    D.push(...await haalAlle(rij.splice(0, tegelijk)));
+    return schud(lijst(val, D.length));
+  };
+  const lijst = (a, b) => D.slice(a, b).flatMap((d, i) => Array.from({ length: d.y.length / ny }, (_, j) => [a + i, j])), V = lijst(0, val), T = await Trainer.maak(spec, w, h, B, soort), t0 = performance.now(), R = Math.random;
   const x = new Float32Array(B * G), t = new Float32Array(B * T.out), ruis = Float32Array.from({ length: 65536 }, () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.28318 * R()));
   const vul = (b, [f, j], aug) => {
     const d = D[f], o = j * G, flip = aug && R() < .5, sg = aug ? .75 + R() * .5 : 1, sh = aug ? (R() - .5) * 40 : 0, ko = aug && R() < .35 ? [[1, 0, 2], [2, 1, 0], [0, 2, 1], [1, 2, 0]][R() * 4 | 0] : [0, 1, 2], tint = [0, 1, 2].map(() => aug ? 1 + (R() - .5) * .12 : 1), grijs = aug && R() < .08, nz = aug ? R() ** 2 * 7 : 0, gam = aug ? .75 + R() * .6 : 1; let q = R() * 65536 | 0; const lut = Float32Array.from({ length: 256 }, (_, i) => 255 * (i / 255) ** gam * sg + sh);
@@ -123,11 +136,11 @@ export async function train({ soort, namen, val, epochs, B = 32, lr = 3e-3, uit,
     if (zoek) return `gevonden ${(raak / echt * 100).toFixed(2)}% van ${echt}, vals ${vals}, spook op beeld zonder pijl ${spook}/${leeg}`;
     er.sort((a, b) => a - b); return `midden ${er[er.length >> 1].toFixed(2)} mm, p90 ${er[er.length * .9 | 0].toFixed(2)}, <2 mm ${(er.filter(q => q < 2).length / er.length * 100).toFixed(1)}%, <3 mm ${(er.filter(q => q < 3).length / er.length * 100).toFixed(1)}%`;
   };
-  console.log(`${soort}: ${A.length} oefenbeelden, ${V.length} toets, ${T.n} gewichten`);
+  console.log(`${soort}: ${namen.length - val} oefenbestanden, ${V.length} toetsbeelden, ${T.n} gewichten`);
   let n = 0; for (let e = 0; e < epochs; e++) {
-    for (let i = A.length - 1; i; i--) { const j = R() * (i + 1) | 0; [A[i], A[j]] = [A[j], A[i]]; } let S = 0;
+    const A = await wissel(), per = A.length / B | 0; let S = 0;
     const klaarzetten = i => { for (let b = 0; b < B; b++) vul(b, A[i * B + b], true); }; klaarzetten(0);
-    for (let i = 0; i < per; i++) { const f = Math.min(1, n / 300) * (.5 + .5 * Math.cos(Math.PI * n / N)) + .005; const p = T.stap(x, t, lr * f); if (i + 1 < per) klaarzetten(i + 1); S += await p; n++; }
+    for (let i = 0; i < per; i++) { const f = Math.min(1, n / 300) * (.5 + .5 * Math.cos(Math.PI * (e + i / per) / epochs)) + .005; const p = T.stap(x, t, lr * f); if (i + 1 < per) klaarzetten(i + 1); S += await p; n++; }
     if (e < 3 || e % 2 || e === epochs - 1) { laatste = await toets(); await fetch('/data/' + uit, { method: 'POST', body: T.b64() }); }
     console.log(`${soort} ${e + 1}/${epochs} fout ${(S / per).toFixed(4)} | ${laatste} | ${((performance.now() - t0) / 1000) | 0}s`);
   }

@@ -59,10 +59,22 @@ export class Net {
     const f = v => { const e = v >> 10 & 31, m = v & 1023, g = v & 32768 ? -1 : 1; return e ? g * 2 ** (e - 15) * (1 + m / 1024) : g * 2 ** -14 * (m / 1024); };
     let o = 0; this.layers = spec.map(([a, b]) => { const n = 9 * a * b, w = Float32Array.from(u.subarray(o, o + n), f), bias = Float32Array.from(u.subarray(o + n, o + n + b), f); o += n + b; return { w, bias }; });
   }
-  /** Ruwe uitvoer van de laatste laag, met een pauze na elke laag. */
+  /** Kanaal 1-3: het beeld nu, 4-6: het verschil met net voor de worp. */
+  getallen(crop) {
+    return Float32Array.from(crop, (v, i) => i % 6 < 3 ? (v - 128) / 64 : (crop[i - 3] - v) / 32);
+  }
+  /**
+   * Ruwe uitvoer van de laatste laag, met een pauze na elke laag.
+   * Staat het netwerk op de videochip (gpu.js), dan geeft de pauze een belofte: ga pas verder als die klaar is.
+   */
   *lagen(crop) {
-    // kanaal 1-3: het beeld nu, 4-6: het verschil met net voor de worp
-    let x = Float32Array.from(crop, (v, i) => i % 6 < 3 ? (v - 128) / 64 : (crop[i - 3] - v) / 32), W = this.w, H = this.h; const SPEC = this.spec;
+    let x = this.getallen(crop);
+    if (this.chip) {
+      let uit = null;
+      yield this.chip.reken(x).then(r => { uit = r; }, () => { this.chip = null; });
+      if (uit) return uit;
+    }
+    let W = this.w, H = this.h; const SPEC = this.spec;
     for (let n = 0; n < SPEC.length; n++) {
       const [a, b, s, d] = SPEC[n];
       const { w, bias } = this.layers[n], w2 = W / s, h2 = H / s, y = new Float32Array(w2 * h2 * b), pad = s === 1 ? d : 0, acc = new Float32Array(b), end = n === SPEC.length - 1;
